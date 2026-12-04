@@ -1,0 +1,42 @@
+import { useEffect, useState } from 'react';
+import { api } from '../obshchee/api';
+import { data } from '../obshchee/format';
+import { useKlinika } from '../obshchee/kontekst';
+import { proverka } from '../obshchee/proverka';
+import { Oshibka } from '../obshchee/komponenty';
+
+export function Audit() {
+  const { user, t } = useKlinika();
+  const [rows, setRows] = useState([]);
+  const [object, setObject] = useState('');
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    const osh = proverka.obekt(object);
+    if (osh) { setErr(osh); return; }
+    setErr('');
+    api(`/api/spravochniki/audit${object ? `?object=${encodeURIComponent(object)}` : ''}`).then(setRows).catch((e) => setErr(e.message));
+  }, [object]);
+  return (
+    <div>
+      <h1>{t('auditTitle')}</h1>
+      <p className="tihiy">Кто изменил данные, когда, какое было значение и какое стало. Пароли и паспорт в журнал не пишутся.</p>
+      <Oshibka text={err} />
+      <input data-filtr maxLength={40} placeholder="Таблица, например appointments" value={object} onChange={(e) => setObject(e.target.value)} />
+      <table className="tablitsa">
+        <thead><tr><th>Когда</th><th>Кто</th><th>Действие</th><th>Объект</th><th>Было</th><th>Стало</th></tr></thead>
+        <tbody>
+          {rows.map((a) => (
+            <tr key={a.id}>
+              <td>{data(a.happened_at, user?.settings?.date_format)}</td>
+              <td>{a.login || 'система'}</td>
+              <td>{a.action}</td>
+              <td>{a.object_type} #{a.object_id}</td>
+              <td><pre style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>{JSON.stringify(a.old_value)?.slice(0, 180)}</pre></td>
+              <td><pre style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>{JSON.stringify(a.new_value)?.slice(0, 180)}</pre></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
