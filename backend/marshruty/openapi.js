@@ -1,0 +1,83 @@
+function spec() {
+  const json = { 'application/json': { schema: { type: 'object' } } };
+  const err = {
+    '400': { description: 'Ошибка проверки' },
+    '401': { description: 'Нет сессии' },
+    '403': { description: 'Недостаточно прав' },
+  };
+  const p = (summary, tag, secure = true) => ({
+    summary,
+    tags: [tag],
+    security: secure ? [{ cookie: [] }] : [],
+    responses: { 200: { description: 'Успех' }, ...err },
+  });
+  return {
+    openapi: '3.0.3',
+    info: {
+      title: 'ИС «Юсуповская больница»',
+      version: '1.0.0',
+      description: 'Учебный API курсового проекта. Мутации требуют заголовок X-Klinika: 1. Ошибки: { kod, soobshenie }.',
+    },
+    servers: [{ url: '/api' }],
+    tags: [
+      { name: 'vhod' }, { name: 'publichnoe' }, { name: 'pacienty' }, { name: 'zapisi' },
+      { name: 'priem' }, { name: 'oplata' }, { name: 'otchety' }, { name: 'admin' },
+    ],
+    components: {
+      securitySchemes: { cookie: { type: 'apiKey', in: 'cookie', name: 'sessiya' } },
+    },
+    paths: {
+      '/zdorove': { get: p('Проверка сервера и базы', 'vhod', false) },
+      '/vhod': { post: { ...p('Вход', 'vhod', false), requestBody: { content: json } } },
+      '/vyhod': { post: p('Выход', 'vhod') },
+      '/registraciya': { post: p('Регистрация пациента', 'vhod', false) },
+      '/ya': { get: p('Текущий пользователь, роль, настройки', 'vhod', false) },
+      '/nastroyki': { patch: p('Тема, формат даты и чисел, страница, фильтры', 'vhod') },
+      '/publichnoe/otdeleniya': { get: p('Отделения', 'publichnoe', false) },
+      '/publichnoe/vrachi': { get: p('Врачи', 'publichnoe', false) },
+      '/publichnoe/vrachi/{id}': { get: p('Карточка врача', 'publichnoe', false) },
+      '/publichnoe/uslugi': { get: p('Услуги и цены', 'publichnoe', false) },
+      '/publichnoe/sloty': { get: p('Свободные слоты', 'publichnoe', false) },
+      '/pacienty': { get: p('Список пациентов', 'pacienty'), post: p('Регистрация пациента', 'pacienty') },
+      '/pacienty/{id}': { get: p('Карточка пациента', 'pacienty'), patch: p('Контакты', 'pacienty') },
+      '/pacienty/{id}/pasport': { get: p('Расшифровать паспорт регистратору', 'pacienty') },
+      '/zapisi': { get: p('Записи на приём', 'zapisi'), post: p('Атомарная запись процедурой zapisat_na_priem', 'zapisi') },
+      '/zapisi/{id}/status': { post: p('Статус визита, отмена, завершение', 'zapisi') },
+      '/zapisi/{id}/perenos': { post: p('Перенос записи', 'zapisi') },
+      '/zapisi/sloty': { post: p('Новый слот расписания', 'zapisi') },
+      '/priem': { post: p('Подпись версии медзаписи', 'priem') },
+      '/priem/{appointmentId}': { get: p('Версии медзаписи', 'priem') },
+      '/naznacheniya': { get: p('Назначения', 'priem'), post: p('Создать назначение', 'priem') },
+      '/naznacheniya/{id}/vypolnit': { post: p('Выполнение или невозможность', 'priem') },
+      '/rezultaty': { get: p('Результаты', 'priem'), post: p('Ввод результата', 'priem') },
+      '/rezultaty/{id}/vypustit': { post: p('Выпуск результата пациенту', 'priem') },
+      '/dokumenty': { get: p('Документы', 'priem') },
+      '/dokumenty/{id}/pdf': { get: p('PDF документа', 'priem') },
+      '/scheta': { get: p('Счета', 'oplata') },
+      '/scheta/{id}/oplata': { post: p('Оплата', 'oplata') },
+      '/otchety/zagruzka': { get: p('Загрузка врачей', 'otchety') },
+      '/otchety/dohody': { get: p('Доходы', 'otchety') },
+      '/otchety/ochered': { get: p('Очередь', 'otchety') },
+      '/otchety/kachestvo': { get: p('Качество', 'otchety') },
+      '/otchety/dohody.csv': { get: p('Экспорт доходов CSV', 'otchety') },
+      '/import/predprosmotr': { post: p('Предпросмотр CSV', 'admin') },
+      '/import/pacienty': { post: p('Транзакционный импорт', 'admin') },
+      '/eksport/pacienty.csv': { get: p('Экспорт пациентов', 'admin') },
+      '/eksport/zapisi.csv': { get: p('Экспорт записей', 'admin') },
+      '/eksport/skript.sql': { get: p('SQL-дамп услуг', 'admin') },
+      '/rezervnaya': { get: p('Список копий', 'admin'), post: p('Снять копию', 'admin') },
+      '/rezervnaya/vosstanovit': { post: p('Восстановить копию', 'admin') },
+      '/rezervnaya/proverit': { post: p('Тест целостности восстановления', 'admin') },
+      '/polzovateli': { get: p('Пользователи', 'admin'), post: p('Создать пользователя', 'admin') },
+      '/roli': { get: p('Матрица прав', 'admin') },
+      '/roli/{id}': { put: p('Сохранить права роли', 'admin') },
+      '/struktura/otdeleniya': { get: p('Отделения и кабинеты', 'admin'), post: p('Новое отделение', 'admin') },
+      '/struktura/kabinety': { post: p('Новый кабинет', 'admin') },
+      '/struktura/oborudovanie': { get: p('Оборудование', 'admin'), post: p('Карточка оборудования', 'admin') },
+      '/spravochniki/audit': { get: p('Журнал аудита', 'admin') },
+      '/spravochniki/diagnozy': { post: p('Новый диагноз', 'priem') },
+    },
+  };
+}
+
+module.exports = { spec };
