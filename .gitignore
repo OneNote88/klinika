@@ -1,0 +1,7 @@
+node_modules/
+frontend/dist/
+baza/rezervnoe/kopii/*.json
+.env
+*.log
+.idea/
+.vscode/
