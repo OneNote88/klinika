@@ -1,6 +1,4 @@
 -- Дополнение предметной области. Повторный запуск не плодит визиты.
-SET session_replication_role = replica;
-
 INSERT INTO lookups (kind, code, name)
 SELECT v.kind, v.code, v.name
 FROM (VALUES
@@ -351,5 +349,3 @@ CREATE UNIQUE INDEX IF NOT EXISTS appointments_slot_active
   ON appointments (slot_id)
   WHERE slot_id IS NOT NULL
     AND status NOT IN ('cancelled', 'noshow', 'rescheduled');
-
-SET session_replication_role = DEFAULT;

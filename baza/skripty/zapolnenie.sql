@@ -1,5 +1,3 @@
-SET session_replication_role = replica;
-
 INSERT INTO roles (id, code, name) VALUES
   (1, 'admin', 'Администратор БД'),
   (2, 'registrar', 'Регистратор'),
@@ -233,5 +231,3 @@ SELECT setval('invoice_items_id_seq', (SELECT max(id) FROM invoice_items));
 SELECT setval('payments_id_seq', (SELECT max(id) FROM payments));
 SELECT setval('documents_id_seq', (SELECT max(id) FROM documents));
 SELECT setval('contracts_id_seq', (SELECT max(id) FROM contracts));
-
-SET session_replication_role = DEFAULT;
