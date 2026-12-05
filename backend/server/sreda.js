@@ -19,7 +19,14 @@ function zagruzitEnv() {
 
 zagruzitEnv();
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+function nastroikiBazy() {
+  const connectionString = process.env.DATABASE_URL;
+  const lokalno = !connectionString || /localhost|127\.0\.0\.1/.test(connectionString);
+  if (lokalno) return { connectionString };
+  return { connectionString, ssl: { rejectUnauthorized: false } };
+}
+
+const pool = new Pool(nastroikiBazy());
 
 function otvetOshibki(res, e) {
   const err = normalizovat(e);

@@ -86,7 +86,7 @@ async function zhdatBazu() {
 zhdatBazu()
   .then(() => {
     const port = Number(process.env.PORT || 4000);
-    app.listen(port, () => {
+    app.listen(port, '0.0.0.0', () => {
       console.log(`API слушает http://localhost:${port}`);
     });
   })

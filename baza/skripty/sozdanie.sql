@@ -162,7 +162,7 @@ CREATE TABLE appointments (
   patient_id integer NOT NULL REFERENCES patients (id),
   staff_id integer NOT NULL REFERENCES staff (id),
   service_id integer NOT NULL REFERENCES services (id),
-  slot_id integer UNIQUE REFERENCES schedule_slots (id),
+  slot_id integer REFERENCES schedule_slots (id),
   source text NOT NULL CHECK (source IN ('desk', 'phone', 'site', 'doctor', 'company')),
   status text NOT NULL CHECK (status IN (
     'planned', 'confirmed', 'arrived', 'in_progress', 'completed', 'cancelled', 'noshow', 'rescheduled'
@@ -173,6 +173,11 @@ CREATE TABLE appointments (
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK (status <> 'cancelled' OR cancel_reason IS NOT NULL)
 );
+
+CREATE UNIQUE INDEX appointments_slot_active
+  ON appointments (slot_id)
+  WHERE slot_id IS NOT NULL
+    AND status NOT IN ('cancelled', 'noshow', 'rescheduled');
 
 CREATE TABLE medical_cards (
   id serial PRIMARY KEY,
@@ -333,4 +338,4 @@ COMMENT ON TABLE medical_records IS 'Версии подписанных мед�
 COMMENT ON TABLE role_permissions IS 'Связь многие ко многим: роль и право.';
 COMMENT ON TABLE user_settings IS 'Связь один к одному: настройки пользователя.';
 COMMENT ON TABLE medical_cards IS 'Связь один к одному: медицинская карта пациента.';
-COMMENT ON COLUMN appointments.slot_id IS 'Связь один к одному: слот расписания занят одной записью.';
+COMMENT ON COLUMN appointments.slot_id IS 'Слот занят одной действующей записью. Отменённая и неявка слот освобождают.';

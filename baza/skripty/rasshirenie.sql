@@ -346,4 +346,10 @@ BEGIN
   END LOOP;
 END $$;
 
+ALTER TABLE appointments DROP CONSTRAINT IF EXISTS appointments_slot_id_key;
+CREATE UNIQUE INDEX IF NOT EXISTS appointments_slot_active
+  ON appointments (slot_id)
+  WHERE slot_id IS NOT NULL
+    AND status NOT IN ('cancelled', 'noshow', 'rescheduled');
+
 SET session_replication_role = DEFAULT;
