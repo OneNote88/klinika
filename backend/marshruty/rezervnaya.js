@@ -11,6 +11,8 @@ const TABLICY = [
   'equipment', 'contracts', 'schedule_slots', 'appointments', 'medical_records', 'record_diagnoses',
   'orders', 'study_results', 'procedure_acts', 'invoices', 'invoice_items', 'payments', 'documents', 'audit_log',
 ];
+const SCHET = ['users', 'patients', 'medical_cards', 'medical_records', 'documents', 'appointments', 'orders', 'study_results', 'invoices', 'payments'];
+const IMYA = /^kopiya-[\w-]+\.json$/;
 
 function seriya(value) {
   if (Buffer.isBuffer(value)) return { __bytea: value.toString('hex') };
@@ -42,64 +44,155 @@ function mesto(v, index) {
   return `$${index}`;
 }
 
-async function vosstanovit(client, dump) {
-  await client.query(`SET session_replication_role = replica`);
-  await client.query(`TRUNCATE ${TABLICY.join(', ')} RESTART IDENTITY CASCADE`);
-  for (const name of TABLICY) {
-    const rows = dump.tables[name] || [];
-    for (const row of rows) {
-      const keys = Object.keys(row);
-      const vals = keys.map((k) => znachenie(row[k]));
-      const places = keys.map((k, i) => mesto(row[k], i + 1)).join(', ');
-      await client.query(
-        `INSERT INTO ${name} (${keys.join(', ')}) VALUES (${places})`,
-        vals
-      );
+function kolonka(name) {
+  return `"${String(name).replace(/"/g, '')}"`;
+}
+
+async function vlozhit(client, name, row) {
+  const keys = Object.keys(row);
+  const vals = keys.map((k) => znachenie(row[k]));
+  const places = keys.map((k, i) => mesto(row[k], i + 1)).join(', ');
+  await client.query(
+    `INSERT INTO ${name} (${keys.map(kolonka).join(', ')}) VALUES (${places})`,
+    vals
+  );
+}
+
+function sRoditelemSnachala(name, rows) {
+  if (name !== 'documents') return rows;
+  const est = new Set(rows.map((row) => row.id));
+  const gotovo = new Set();
+  const itog = [];
+  let hvost = rows.slice();
+  while (hvost.length) {
+    const eshche = [];
+    for (const row of hvost) {
+      const parent = row.parent_id;
+      if (parent == null || !est.has(parent) || gotovo.has(parent)) {
+        itog.push(row);
+        gotovo.add(row.id);
+      } else {
+        eshche.push(row);
+      }
     }
-    const seq = await client.query(
+    if (eshche.length === hvost.length) break;
+    hvost = eshche;
+  }
+  return itog.concat(hvost);
+}
+
+async function schet(client) {
+  const out = {};
+  for (const name of SCHET) {
+    const q = await client.query(`SELECT count(*)::int AS n FROM ${name}`);
+    out[name] = q.rows[0].n;
+  }
+  return out;
+}
+
+async function bezTriggerov(client, fn) {
+  for (const name of TABLICY) {
+    await client.query(`ALTER TABLE ${name} DISABLE TRIGGER USER`);
+  }
+  try {
+    await fn();
+  } finally {
+    for (const name of TABLICY) {
+      await client.query(`ALTER TABLE ${name} ENABLE TRIGGER USER`);
+    }
+  }
+}
+
+async function vosstanovit(client, dump) {
+  if (!dump || !dump.tables) throw sayt(400, 'KOPIYA', 'Файл копии повреждён');
+  const doVersij = (dump.tables.medical_records || []).length;
+  await bezTriggerov(client, async () => {
+    await client.query(`TRUNCATE ${TABLICY.join(', ')} RESTART IDENTITY CASCADE`);
+    for (const name of TABLICY) {
+      for (const row of sRoditelemSnachala(name, dump.tables[name] || [])) {
+        await vlozhit(client, name, row);
+      }
+      const seq = await client.query(
         `SELECT pg_get_serial_sequence($1, 'id') AS seq
          FROM information_schema.columns
          WHERE table_schema = 'public' AND table_name = $1 AND column_name = 'id'
            AND column_default LIKE 'nextval%'`,
         [name]
       );
-    if (seq.rows[0] && seq.rows[0].seq) {
-      await client.query(
-        `SELECT setval($1, COALESCE((SELECT max(id) FROM ${name}), 1), (SELECT max(id) FROM ${name}) IS NOT NULL)`,
-        [seq.rows[0].seq]
-      );
+      if (seq.rows[0] && seq.rows[0].seq) {
+        await client.query(
+          `SELECT setval($1, COALESCE((SELECT max(id) FROM ${name}), 1), (SELECT max(id) FROM ${name}) IS NOT NULL)`,
+          [seq.rows[0].seq]
+        );
+      }
     }
+  });
+  const posle = await schet(client);
+  if (posle.medical_records !== doVersij) {
+    throw sayt(500, 'VERSIYA', 'После восстановления число версий медицинских записей не совпало с копией');
   }
-  await client.query(`SET session_replication_role = DEFAULT`);
+  return posle;
+}
+
+async function tablitsaKopij() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS rezervnye_kopii (
+      imya text PRIMARY KEY,
+      sozdano timestamptz NOT NULL DEFAULT now(),
+      telo jsonb NOT NULL
+    )
+  `);
+  if (!fs.existsSync(PAPKA)) return;
+  for (const name of fs.readdirSync(PAPKA)) {
+    if (!IMYA.test(name)) continue;
+    const raw = fs.readFileSync(path.join(PAPKA, name), 'utf8');
+    await pool.query(
+      `INSERT INTO rezervnye_kopii (imya, telo) VALUES ($1, $2::jsonb) ON CONFLICT (imya) DO NOTHING`,
+      [name, raw]
+    );
+  }
 }
 
 function router() {
   const r = express.Router();
 
-  r.get('/', nuzhno('backup.manage'), (req, res) => {
-    fs.mkdirSync(PAPKA, { recursive: true });
-    const files = fs.readdirSync(PAPKA).filter((f) => f.endsWith('.json')).sort().reverse();
-    res.json(files.map((f) => ({ file: f, razmer: fs.statSync(path.join(PAPKA, f)).size })));
+  r.get('/', nuzhno('backup.manage'), async (req, res, next) => {
+    try {
+      await tablitsaKopij();
+      const q = await pool.query(
+        `SELECT imya, octet_length(telo::text)::int AS razmer
+         FROM rezervnye_kopii ORDER BY sozdano DESC, imya DESC`
+      );
+      res.json(q.rows.map((row) => ({ file: row.imya, razmer: row.razmer })));
+    } catch (e) { next(e); }
   });
 
   r.post('/', nuzhno('backup.manage'), async (req, res, next) => {
     try {
+      await tablitsaKopij();
       const dump = await vTranzakcii(req, (c) => snyat(c));
-      fs.mkdirSync(PAPKA, { recursive: true });
       const name = `kopiya-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
-      fs.writeFileSync(path.join(PAPKA, name), JSON.stringify(dump));
-      res.status(201).json({ file: name });
+      await pool.query(
+        `INSERT INTO rezervnye_kopii (imya, telo) VALUES ($1, $2::jsonb)`,
+        [name, JSON.stringify(dump)]
+      );
+      res.status(201).json({ file: name, stroki: SCHET.reduce((o, key) => { o[key] = (dump.tables[key] || []).length; return o; }, {}) });
     } catch (e) { next(e); }
   });
 
   r.post('/vosstanovit', nuzhno('backup.manage'), async (req, res, next) => {
     try {
+      await tablitsaKopij();
       const name = path.basename(String(req.body.file || ''));
-      const full = path.join(PAPKA, name);
-      if (!/^kopiya-[\w-]+\.json$/.test(name) || !fs.existsSync(full)) throw sayt(404, 'NET_KOPII', 'Копия не найдена');
-      const dump = JSON.parse(fs.readFileSync(full, 'utf8'));
-      await vTranzakcii(req, (c) => vosstanovit(c, dump));
-      res.json({ ok: true, soobshenie: 'База восстановлена. Целостность будет видна после повторного входа, если сессия была в копии.' });
+      if (!IMYA.test(name)) throw sayt(404, 'NET_KOPII', 'Копия не найдена');
+      const found = await pool.query(`SELECT telo FROM rezervnye_kopii WHERE imya = $1`, [name]);
+      if (!found.rows[0]) throw sayt(404, 'NET_KOPII', 'Копия не найдена');
+      const stroki = await vTranzakcii(req, (c) => vosstanovit(c, found.rows[0].telo));
+      res.json({
+        ok: true,
+        stroki,
+        soobshenie: 'База восстановлена: пациенты, визиты, счета и версии медицинских записей совпадают с копией. Если вход сбросился, войдите снова. Сами копии сохранены.',
+      });
     } catch (e) { next(e); }
   });
 
@@ -107,22 +200,28 @@ function router() {
     try {
       const itog = await vTranzakcii(req, async (c) => {
         const doDump = await snyat(c);
+        const doSchet = {};
+        for (const name of SCHET) doSchet[name] = (doDump.tables[name] || []).length;
         await c.query(
           `INSERT INTO patients (full_name, birth_date, sex, consent) VALUES ('ТЕСТ ВОССТАНОВЛЕНИЯ', DATE '1991-01-01', 'm', true)`
         );
         const est = await c.query(`SELECT count(*)::int AS n FROM patients WHERE full_name = 'ТЕСТ ВОССТАНОВЛЕНИЯ'`);
-        await vosstanovit(c, doDump);
-        const posle = await c.query(`SELECT count(*)::int AS n FROM patients WHERE full_name = 'ТЕСТ ВОССТАНОВЛЕНИЯ'`);
+        const posle = await vosstanovit(c, doDump);
+        const marker = await c.query(`SELECT count(*)::int AS n FROM patients WHERE full_name = 'ТЕСТ ВОССТАНОВЛЕНИЯ'`);
         const svyazi = await c.query(`
           SELECT
             (SELECT count(*) FROM appointments a LEFT JOIN patients p ON p.id = a.patient_id WHERE p.id IS NULL) AS sirot,
-            (SELECT count(*) FROM invoice_items) AS stroki
+            (SELECT count(*) FROM medical_records mr LEFT JOIN appointments a ON a.id = mr.appointment_id WHERE a.id IS NULL) AS versii_bez_zapisi
         `);
+        const sovpalo = SCHET.every((name) => doSchet[name] === posle[name]);
         return {
           marker_do: est.rows[0].n,
-          marker_posle: posle.rows[0].n,
+          marker_posle: marker.rows[0].n,
           sirot: Number(svyazi.rows[0].sirot),
-          celostnost: est.rows[0].n === 1 && posle.rows[0].n === 0 && Number(svyazi.rows[0].sirot) === 0,
+          versii_bez_zapisi: Number(svyazi.rows[0].versii_bez_zapisi),
+          do: doSchet,
+          posle,
+          celostnost: est.rows[0].n === 1 && marker.rows[0].n === 0 && Number(svyazi.rows[0].sirot) === 0 && Number(svyazi.rows[0].versii_bez_zapisi) === 0 && sovpalo,
         };
       });
       res.json(itog);

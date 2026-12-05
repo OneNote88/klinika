@@ -13,7 +13,7 @@ export function Rezervnaya() {
   return (
     <div>
       <h1>{t('backups')}</h1>
-      <p className="tihiy">Полная копия и проверка восстановления: в базу временно пишется маркер, затем копия возвращается, маркер исчезает.</p>
+      <p className="tihiy">Копия хранится в базе и не пропадает при перезапуске сервера. Восстановление возвращает пациентов, визиты, счета и версии медицинских записей к моменту снятия. Проверка пишет временную строку и тут же возвращает прежние данные.</p>
       <Oshibka text={err} />
       <div className="ryad">
         <button className="knopka" type="button" onClick={async () => { await api('/api/rezervnaya', { method: 'POST' }); zagruzit(); }}>Снять копию</button>
@@ -22,14 +22,21 @@ export function Rezervnaya() {
           catch (e) { setErr(e.message); }
         }}>Проверить восстановление</button>
       </div>
-      {otchet && <p>{otchet.celostnost ? 'Целостность подтверждена: маркер удалён восстановлением, связи на месте.' : 'Проверка не сошлась.'}</p>}
+      {otchet && <p>{otchet.tekst || (otchet.celostnost ? 'Целостность подтверждена: маркер удалён восстановлением, связи и версии на месте.' : 'Проверка не сошлась.')}</p>}
       <table className="tablitsa">
         <tbody>
           {files.map((f) => (
             <tr key={f.file}>
-              <td>{f.file}</td>
-              <td>{f.razmer} байт</td>
-              <td><button className="knopka-mal knopka-tihaya" type="button" onClick={() => api('/api/rezervnaya/vosstanovit', { method: 'POST', body: { file: f.file } }).then(() => setErr('')).catch((e) => setErr(e.message))}>Восстановить</button></td>
+              <td data-label="Файл">{f.file}</td>
+              <td data-label="Размер">{f.razmer} байт</td>
+              <td className="yacheyka-knopka"><button className="knopka-mal knopka-tihaya" type="button" onClick={async () => {
+                try {
+                  const otvet = await api('/api/rezervnaya/vosstanovit', { method: 'POST', body: { file: f.file } });
+                  setErr('');
+                  setOtchet({ celostnost: true, tekst: otvet.soobshenie });
+                  try { setFiles(await api('/api/rezervnaya')); } catch { /* сессия из старой копии могла закончиться */ }
+                } catch (e) { setErr(e.message); }
+              }}>Восстановить</button></td>
             </tr>
           ))}
         </tbody>
