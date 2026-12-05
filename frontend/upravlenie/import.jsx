@@ -149,15 +149,15 @@ export function Import() {
         <tbody>
           {rows.map((row, index) => (
             <tr key={`${row.full_name}-${index}`}>
-              <td>{row.full_name}</td>
-              <td>{row.birth_date}</td>
-              <td>{row.sex}</td>
-              <td>{row.phone}</td>
-              <td>{row.address}</td>
-              <td><button className="knopka-tihaya knopka-mal" type="button" onClick={() => setRows(rows.filter((_, i) => i !== index))}>Убрать</button></td>
+              <td data-label="ФИО">{row.full_name}</td>
+              <td data-label="Рождение">{row.birth_date}</td>
+              <td data-label="Пол">{row.sex}</td>
+              <td data-label="Телефон">{row.phone}</td>
+              <td data-label="Адрес">{row.address}</td>
+              <td className="yacheyka-knopka"><button className="knopka-tihaya knopka-mal" type="button" onClick={() => setRows(rows.filter((_, i) => i !== index))}>Убрать</button></td>
             </tr>
           ))}
-          {!rows.length && <tr><td colSpan={6}>Список пуст</td></tr>}
+          {!rows.length && <tr><td className="yacheyka-knopka" colSpan={6}>Список пуст</td></tr>}
         </tbody>
       </table>
       <button className="knopka" data-save type="button" onClick={importirovat}>Импортировать</button>

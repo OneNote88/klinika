@@ -24,6 +24,12 @@ export function Goryachie() {
   const [otkryto, setOtkryto] = useState(false);
 
   useEffect(() => {
+    function otkryt() { setOtkryto(true); }
+    window.addEventListener('klinika-klavishi', otkryt);
+    return () => window.removeEventListener('klinika-klavishi', otkryt);
+  }, []);
+
+  useEffect(() => {
     function onKey(e) {
       if (e.key === 'Escape') {
         document.querySelector('[data-modal]')?.querySelector('button')?.click();
@@ -71,7 +77,7 @@ export function Goryachie() {
             <table className="tablitsa">
               <tbody>
                 {KLAVISHI.map(([k, key]) => (
-                  <tr key={k}><td><b>{k}</b></td><td>{hotkeyName(yazyk, key)}</td></tr>
+                  <tr key={k}><td data-label="Клавиша"><b>{k}</b></td><td data-label="Действие">{hotkeyName(yazyk, key)}</td></tr>
                 ))}
               </tbody>
             </table>

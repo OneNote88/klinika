@@ -35,8 +35,8 @@ export function Modal({ title, onClose, children }) {
   return (
     <div className="modal-fon" data-modal="1" onClick={onClose}>
       <div className="modal panel" onClick={(e) => e.stopPropagation()}>
-        <div className="ryad" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <h2 style={{ fontSize: 28, margin: 0 }}>{title}</h2>
+        <div className="ryad modal-verh">
+          <h2 className="modal-zagolovok">{title}</h2>
           <button className="knopka-tihaya knopka-mal" onClick={onClose} type="button">{t('close')}</button>
         </div>
         {children}

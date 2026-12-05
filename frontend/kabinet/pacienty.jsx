@@ -65,10 +65,10 @@ export function Pacienty() {
         <tbody>
           {dataRows.rows.map((p) => (
             <tr key={p.id}>
-              <td><Link to={`/pacienty/${p.id}`}>{p.full_name}</Link></td>
-              <td>{data(p.birth_date, fmt)}</td>
-              <td>{p.phone}</td>
-              <td>{p.passport_mask || '—'}</td>
+              <td data-label="ФИО"><Link to={`/pacienty/${p.id}`}>{p.full_name}</Link></td>
+              <td data-label="Рождение">{data(p.birth_date, fmt)}</td>
+              <td data-label="Телефон">{p.phone}</td>
+              <td data-label="Паспорт">{p.passport_mask || '—'}</td>
             </tr>
           ))}
         </tbody>

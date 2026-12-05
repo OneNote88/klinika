@@ -25,9 +25,10 @@ export function Publichnaya() {
         <div className="ramka">
           <Link to="/" className="logo" onClick={() => setMenu(false)}>Юсуповская больница</Link>
           <nav className={menu ? 'menyu otkryto' : 'menyu'}>
-{PUNKTY.map(([to, key]) => (
+          {PUNKTY.map(([to, key]) => (
             <NavLink key={to} to={to} onClick={() => setMenu(false)}>{t(key)}</NavLink>
           ))}
+            <button className="menyu-klavishi" type="button" onClick={() => { setMenu(false); window.dispatchEvent(new Event('klinika-klavishi')); }}>{t('keysButton')}</button>
           </nav>
           <div className="deystviya">
             <Link className="knopka knopka-mal" to="/zapisnapriem">{t('book')}</Link>

@@ -31,8 +31,8 @@ export function Polzovateli() {
         <tbody>
           {rows.map((u) => (
             <tr key={u.id}>
-              <td>{u.login}</td><td>{u.full_name}</td><td>{u.role_name}</td><td>{u.status}</td>
-              <td>{u.role === 'patient'
+              <td data-label="Логин">{u.login}</td><td data-label="Имя">{u.full_name}</td><td data-label="Роль">{u.role_name}</td><td data-label="Статус">{u.status}</td>
+              <td className="yacheyka-knopka">{u.role === 'patient'
                 ? <span className="tihiy">Не изменяется</span>
                 : (u.status === 'active'
                   ? <button className="knopka-mal knopka-tihaya" type="button" onClick={() => status(u.id, 'blocked')}>Блокировать</button>

@@ -37,11 +37,11 @@ export function Naznacheniya() {
         <tbody>
           {rows.map((o) => (
             <tr key={o.id}>
-              <td>{o.pacient}</td>
-              <td>{o.title}{o.issledovanie ? ` · ${o.issledovanie}` : ''}</td>
-              <td>{o.vrach}</td>
-              <td><Metka kod={o.status} /></td>
-              <td>
+              <td data-label="Пациент">{o.pacient}</td>
+              <td data-label="Назначение">{o.title}{o.issledovanie ? ` · ${o.issledovanie}` : ''}</td>
+              <td data-label="Врач">{o.vrach}</td>
+              <td data-label="Статус"><Metka kod={o.status} /></td>
+              <td className="yacheyka-knopka">
                 {user.role === 'nurse' && ['assigned', 'in_progress'].includes(o.status) && (
                   <div className="ryad">
                     <button className="knopka knopka-mal" type="button" onClick={() => vypolnit(o.id, false)}>Выполнено</button>

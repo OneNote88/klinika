@@ -27,12 +27,12 @@ export function Audit() {
         <tbody>
           {rows.map((a) => (
             <tr key={a.id}>
-              <td>{data(a.happened_at, user?.settings?.date_format)}</td>
-              <td>{a.login || 'система'}</td>
-              <td>{a.action}</td>
-              <td>{a.object_type} #{a.object_id}</td>
-              <td><pre style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>{JSON.stringify(a.old_value)?.slice(0, 180)}</pre></td>
-              <td><pre style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>{JSON.stringify(a.new_value)?.slice(0, 180)}</pre></td>
+              <td data-label="Когда">{data(a.happened_at, user?.settings?.date_format)}</td>
+              <td data-label="Кто">{a.login || 'система'}</td>
+              <td data-label="Действие">{a.action}</td>
+              <td data-label="Объект">{a.object_type} #{a.object_id}</td>
+              <td data-label="Было"><pre style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>{JSON.stringify(a.old_value)?.slice(0, 180)}</pre></td>
+              <td data-label="Стало"><pre style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>{JSON.stringify(a.new_value)?.slice(0, 180)}</pre></td>
             </tr>
           ))}
         </tbody>

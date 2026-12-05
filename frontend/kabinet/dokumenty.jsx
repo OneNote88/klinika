@@ -18,11 +18,11 @@ export function Dokumenty() {
         <tbody>
           {rows.map((d) => (
             <tr key={d.id}>
-              <td>{data(d.created_at, user?.settings?.date_format)}</td>
-              <td>{d.pacient}</td>
-              <td>{d.title}</td>
-              <td>{d.version}</td>
-              <td><button className="knopka-mal knopka" data-export type="button" onClick={() => skachat(`/api/dokumenty/${d.id}/pdf`, `dokument-${d.id}.pdf`).catch((e) => setErr(e.message))}>PDF</button></td>
+              <td data-label="Дата">{data(d.created_at, user?.settings?.date_format)}</td>
+              <td data-label="Пациент">{d.pacient}</td>
+              <td data-label="Документ">{d.title}</td>
+              <td data-label="Версия">{d.version}</td>
+              <td className="yacheyka-knopka"><button className="knopka-mal knopka" data-export type="button" onClick={() => skachat(`/api/dokumenty/${d.id}/pdf`, `dokument-${d.id}.pdf`).catch((e) => setErr(e.message))}>PDF</button></td>
             </tr>
           ))}
         </tbody>

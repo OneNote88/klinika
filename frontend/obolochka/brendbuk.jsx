@@ -49,7 +49,7 @@ export function Brendbuk() {
       <article className="panel">
         <h2>{t('hotkeys')}</h2>
         <table className="tablitsa">
-          <tbody>{KLAVISHI.map(([k, key]) => <tr key={k}><td>{k}</td><td>{hotkeyName(yazyk, key)}</td></tr>)}</tbody>
+          <tbody>{KLAVISHI.map(([k, key]) => <tr key={k}><td data-label="Клавиша">{k}</td><td data-label="Действие">{hotkeyName(yazyk, key)}</td></tr>)}</tbody>
         </table>
       </article>
     </div>

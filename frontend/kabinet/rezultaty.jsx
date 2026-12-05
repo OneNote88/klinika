@@ -62,12 +62,12 @@ export function Rezultaty() {
         <tbody>
           {rows.map((r) => (
             <tr key={r.id}>
-              <td>{r.pacient}</td>
-              <td>{r.issledovanie}</td>
-              <td>{r.value_num ?? r.value_text} {r.unit}</td>
-              <td><Metka kod={r.flag} /></td>
-              <td><Metka kod={r.status} /></td>
-              <td>{user.role === 'doctor' && r.status !== 'released' && <button className="knopka knopka-mal" type="button" onClick={() => vypustit(r.id)}>Выпустить</button>}</td>
+              <td data-label="Пациент">{r.pacient}</td>
+              <td data-label="Исследование">{r.issledovanie}</td>
+              <td data-label="Значение">{r.value_num ?? r.value_text} {r.unit}</td>
+              <td data-label="Оценка"><Metka kod={r.flag} /></td>
+              <td data-label="Статус"><Metka kod={r.status} /></td>
+              <td className="yacheyka-knopka">{user.role === 'doctor' && r.status !== 'released' && <button className="knopka knopka-mal" type="button" onClick={() => vypustit(r.id)}>Выпустить</button>}</td>
             </tr>
           ))}
         </tbody>

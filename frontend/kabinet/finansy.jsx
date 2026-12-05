@@ -38,13 +38,13 @@ export function Finansy() {
         <tbody>
           {rows.map((s) => (
             <tr key={s.id}>
-              <td>{s.id}</td>
-              <td>{s.pacient}</td>
-              <td>{dengi(s.nachisleno, fmt)}</td>
-              <td>{dengi(s.oplacheno, fmt)}</td>
-              <td>{dengi(s.dolg, fmt)}</td>
-              <td><Metka kod={s.status} /></td>
-              <td>{Number(s.dolg) > 0 && s.status !== 'cancelled' && <button className="knopka knopka-mal" data-save type="button" onClick={() => oplatit(s.id, s.dolg)}>Оплатить</button>}</td>
+              <td data-label="Счёт">{s.id}</td>
+              <td data-label="Пациент">{s.pacient}</td>
+              <td data-label="Начислено">{dengi(s.nachisleno, fmt)}</td>
+              <td data-label="Оплачено">{dengi(s.oplacheno, fmt)}</td>
+              <td data-label="Долг">{dengi(s.dolg, fmt)}</td>
+              <td data-label="Статус"><Metka kod={s.status} /></td>
+              <td className="yacheyka-knopka">{Number(s.dolg) > 0 && s.status !== 'cancelled' && <button className="knopka knopka-mal" data-save type="button" onClick={() => oplatit(s.id, s.dolg)}>Оплатить</button>}</td>
             </tr>
           ))}
         </tbody>

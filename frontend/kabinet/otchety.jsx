@@ -104,11 +104,11 @@ export function Otchety() {
             <tbody>
               {zagruzka.map((row) => (
                 <tr key={row.staff_id}>
-                  <td>{row.full_name}</td>
-                  <td>{chislo(row.priemy)}</td>
-                  <td>{chislo(row.svobodno)}</td>
-                  <td>{chislo(row.otmeny)}</td>
-                  <td>{chislo(row.neyavki)}</td>
+                  <td data-label="Врач">{row.full_name}</td>
+                  <td data-label="Приёмы">{chislo(row.priemy)}</td>
+                  <td data-label="Свободные окна">{chislo(row.svobodno)}</td>
+                  <td data-label="Отмены">{chislo(row.otmeny)}</td>
+                  <td data-label="Неявки">{chislo(row.neyavki)}</td>
                 </tr>
               ))}
             </tbody>
@@ -147,7 +147,7 @@ export function Otchety() {
             <h3>По отделениям</h3>
             <table className="tablitsa">
               <thead><tr><th>Отделение</th><th>Начислено</th></tr></thead>
-              <tbody>{dohody.otdeleniya.map((row) => <tr key={row.otdelenie}><td>{row.otdelenie}</td><td>{dengi(row.nachisleno, money)}</td></tr>)}</tbody>
+              <tbody>{dohody.otdeleniya.map((row) => <tr key={row.otdelenie}><td data-label="Отделение">{row.otdelenie}</td><td data-label="Начислено">{dengi(row.nachisleno, money)}</td></tr>)}</tbody>
             </table>
             <KnopkiEksporta
               imya="dohody"

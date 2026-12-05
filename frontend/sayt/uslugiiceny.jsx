@@ -22,11 +22,11 @@ export function Uslugiiceny() {
           <tbody>
             {rows.map((s) => (
               <tr key={s.id}>
-                <td>{s.name}</td>
-                <td>{TIP[s.service_type] || s.service_type}</td>
-                <td>{s.otdelenie}</td>
-                <td>{s.duration_min}</td>
-                <td>{dengi(s.price, user?.settings?.number_format)}</td>
+                <td data-label="Услуга">{s.name}</td>
+                <td data-label="Тип">{TIP[s.service_type] || s.service_type}</td>
+                <td data-label="Отделение">{s.otdelenie}</td>
+                <td data-label="Минуты">{s.duration_min}</td>
+                <td data-label="Цена">{dengi(s.price, user?.settings?.number_format)}</td>
               </tr>
             ))}
           </tbody>

@@ -59,7 +59,7 @@ export function Struktura() {
       </form>
       <h2>Оборудование</h2>
       <table className="tablitsa">
-        <tbody>{ob.map((o) => <tr key={o.id}><td>{o.inventory_no}</td><td>{o.name}</td><td>{o.otdelenie}</td><td>{o.state}</td></tr>)}</tbody>
+        <tbody>{ob.map((o) => <tr key={o.id}><td data-label="Инв. номер">{o.inventory_no}</td><td data-label="Название">{o.name}</td><td data-label="Отделение">{o.otdelenie}</td><td data-label="Состояние">{o.state}</td></tr>)}</tbody>
       </table>
       <form className="panel" onSubmit={async (e) => {
         e.preventDefault();

@@ -78,12 +78,12 @@ export function Zapisi() {
         <tbody>
           {rows.map((a) => (
             <tr key={a.id}>
-              <td>{data(a.slot_date, fmt)} {a.starts_at}</td>
-              <td>{a.pacient}</td>
-              <td>{a.vrach}</td>
-              <td>{a.usluga}</td>
-              <td><Metka kod={a.status} /></td>
-              <td className="ryad">
+              <td data-label="Когда">{data(a.slot_date, fmt)} {a.starts_at}</td>
+              <td data-label="Пациент">{a.pacient}</td>
+              <td data-label="Врач">{a.vrach}</td>
+              <td data-label="Услуга">{a.usluga}</td>
+              <td data-label="Статус"><Metka kod={a.status} /></td>
+              <td className="yacheyka-knopka">
                 {user.role === 'registrar' && a.status === 'planned' && <button className="knopka-mal knopka" type="button" onClick={() => smena(a.id, 'confirmed')}>Подтвердить</button>}
                 {user.role === 'registrar' && ['planned', 'confirmed'].includes(a.status) && <button className="knopka-mal knopka" type="button" onClick={() => smena(a.id, 'arrived')}>Прибыл</button>}
                 {user.role === 'registrar' && ['planned', 'confirmed'].includes(a.status) && <button className="knopka-mal knopka-tihaya" type="button" onClick={() => smena(a.id, 'noshow')}>Неявка</button>}
