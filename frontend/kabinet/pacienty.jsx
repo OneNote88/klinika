@@ -6,6 +6,7 @@ import { proverka } from '../obshchee/proverka';
 import { data } from '../obshchee/format';
 import { useKlinika } from '../obshchee/kontekst';
 import { Oshibka, Pole, Telefon } from '../obshchee/komponenty';
+import { estPravo } from '../obshchee/bloki';
 
 export function Pacienty() {
   const { user, soobshchit, t } = useKlinika();
@@ -18,10 +19,11 @@ export function Pacienty() {
   const fmt = user?.settings?.date_format;
 
   function zagruzit(p = page) {
+    if (!user?.permissions.includes('patients.read')) return;
     const qs = new URLSearchParams({ q, sort, stranica: String(p), razmer: String(user?.settings?.page_size || 10) });
     api(`/api/pacienty?${qs}`).then(setData).catch((e) => setErr(e.message));
   }
-  useEffect(() => { if (user) zagruzit(1); }, [user, q, sort]);
+  useEffect(() => { if (user?.permissions.includes('patients.read')) zagruzit(1); }, [user, q, sort]);
 
   async function sozdat(e) {
     e.preventDefault();
@@ -42,12 +44,16 @@ export function Pacienty() {
   }
 
   if (!user) return null;
+  const spisok = estPravo(user, 'patients.read');
+  const registraciya = estPravo(user, 'patients.write');
   return (
     <div>
       <div className="ryad" style={{ justifyContent: 'space-between' }}>
         <h1>{t('patients')}</h1>
         {user.permissions.includes('export.run') && <KnopkiIzCsv put="/api/eksport/pacienty.csv" imya="pacienty" onOshibka={setErr} />}
       </div>
+      <Oshibka text={err} />
+      {spisok && <>
       <div className="ryad">
         <input data-filtr placeholder="Поиск" value={q} onChange={(e) => setQ(e.target.value)} />
         <select value={sort} onChange={(e) => setSort(e.target.value)}>
@@ -59,7 +65,6 @@ export function Pacienty() {
       {(Array.isArray(user.settings?.saved_filters) ? user.settings.saved_filters : []).filter((f) => f.page === 'pacienty').map((f) => (
         <button key={f.name} className="knopka-mal knopka-tihaya" type="button" onClick={() => { setQ(f.query.q || ''); setSort(f.query.sort || 'full_name'); }}>{f.name}</button>
       ))}
-      <Oshibka text={err} />
       <table className="tablitsa">
         <thead><tr><th>ФИО</th><th>Рождение</th><th>Телефон</th><th>Паспорт</th></tr></thead>
         <tbody>
@@ -78,7 +83,8 @@ export function Pacienty() {
         <span>{page} / {Math.max(1, Math.ceil(dataRows.total / dataRows.limit))}</span>
         <button className="knopka-tihaya knopka-mal" type="button" disabled={page >= Math.max(1, Math.ceil(dataRows.total / dataRows.limit))} onClick={() => { setPage(page + 1); zagruzit(page + 1); }}>Дальше</button>
       </div>
-      {user.permissions.includes('patients.write') && (
+      </>}
+      {registraciya && (
         <form className="panel" onSubmit={sozdat} style={{ marginTop: 16 }}>
           <h2>Новый пациент</h2>
           <Pole label="ФИО"><input value={form.full_name} maxLength={120} onChange={(e) => setForm({ ...form, full_name: e.target.value })} required /></Pole>

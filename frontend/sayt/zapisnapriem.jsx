@@ -17,6 +17,7 @@ export function Zapisnapriem() {
   const [pacienty, setPacienty] = useState([]);
   const [otd, setOtd] = useState('');
   const [vrach, setVrach] = useState(params.get('vrach') || '');
+  const [den, setDen] = useState('');
   const [slot, setSlot] = useState(params.get('slot') || '');
   const [usluga, setUsluga] = useState('');
   const [patientId, setPatientId] = useState('');
@@ -27,12 +28,17 @@ export function Zapisnapriem() {
   useEffect(() => { api('/api/publichnoe/otdeleniya').then(setOtdeleniya); }, []);
   useEffect(() => { api(`/api/publichnoe/vrachi${otd ? `?otdelenie=${otd}` : ''}`).then(setVrachi); }, [otd]);
   useEffect(() => {
-    const q = new URLSearchParams();
+    if (!den) { setSloty([]); return; }
+    const q = new URLSearchParams({ data: den });
     if (vrach) q.set('vrach', vrach);
     if (otd) q.set('otdelenie', otd);
     api(`/api/publichnoe/sloty?${q}`).then(setSloty);
-    api(`/api/publichnoe/uslugi${otd ? `?otdelenie=${otd}` : ''}`).then(setUslugi);
-  }, [vrach, otd]);
+  }, [vrach, otd, den]);
+  useEffect(() => {
+    const vrachOtdel = vrachi.find((item) => String(item.id) === String(vrach))?.department_id;
+    const q = vrachOtdel || otd;
+    api(`/api/publichnoe/uslugi${q ? `?otdelenie=${q}` : ''}`).then(setUslugi);
+  }, [vrach, otd, vrachi]);
   useEffect(() => {
     if (user?.role === 'registrar') api('/api/pacienty?razmer=50').then((d) => setPacienty(d.rows)).catch(() => {});
     if (user?.role === 'patient') setPatientId(String(user.patient_id));
@@ -58,34 +64,53 @@ export function Zapisnapriem() {
       <h1>{t('bookVisit')}</h1>
       <form className="panel" onSubmit={submit}>
         <div className="shagi">
-          <span className="shag seychas">1. Специальность</span>
-          <span className="shag seychas">2. Врач и время</span>
+          <span className="shag seychas">1. Дата</span>
+          <span className="shag seychas">2. Окно на эту дату</span>
           <span className="shag seychas">3. Услуга</span>
         </div>
         <Oshibka text={err} />
         {ok && <p>{ok}</p>}
+        <Pole label="Дата">
+          <input type="date" value={den} min={new Date().toISOString().slice(0, 10)} onChange={(e) => { setDen(e.target.value); setSlot(''); }} required />
+        </Pole>
         <Pole label="Отделение">
-          <select value={otd} onChange={(e) => setOtd(e.target.value)}>
+          <select value={otd} onChange={(e) => { setOtd(e.target.value); setSlot(''); }}>
             <option value="">Все</option>
             {otdeleniya.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
           </select>
         </Pole>
         <Pole label="Врач">
-          <select value={vrach} onChange={(e) => setVrach(e.target.value)} required>
-            <option value="">Выберите</option>
+          <select value={vrach} onChange={(e) => { setVrach(e.target.value); setSlot(''); }}>
+            <option value="">Все на эту дату</option>
             {vrachi.map((v) => <option key={v.id} value={v.id}>{v.full_name} · {v.specialnost}</option>)}
           </select>
         </Pole>
-        <Pole label="Свободное время">
-          <select data-filtr value={slot} onChange={(e) => setSlot(e.target.value)} required>
-            <option value="">Выберите слот</option>
-            {sloty.map((s) => <option key={s.id} value={s.id}>{data(s.slot_date)} {s.starts_at} · {s.vrach}</option>)}
-          </select>
-        </Pole>
+        {!den && <p className="tihiy">Сначала выберите дату. Затем появятся свободные окна на этот день.</p>}
+        {den && (
+          <div className="pole">
+            <span>Окна на {data(den)}</span>
+            {!sloty.length && <p className="tihiy">На эту дату свободных окон нет.</p>}
+            <div className="ryad">
+              {sloty.map((s) => (
+                <button
+                  key={s.id}
+                  className={String(slot) === String(s.id) ? 'knopka knopka-mal' : 'knopka-tihaya knopka-mal'}
+                  type="button"
+                  onClick={() => setSlot(String(s.id))}
+                >
+                  {s.starts_at} · {s.vrach} · {s.otdelenie}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <Pole label="Услуга">
           <select value={usluga} onChange={(e) => setUsluga(e.target.value)} required>
             <option value="">Выберите</option>
-            {uslugi.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.price} ₽</option>)}
+            {uslugi.filter((s) => {
+              const okno = sloty.find((item) => String(item.id) === String(slot));
+              return !okno || Number(s.department_id) === Number(okno.department_id);
+            }).map((s) => <option key={s.id} value={s.id}>{s.name} · {s.price} ₽</option>)}
           </select>
         </Pole>
         {user?.role === 'registrar' && (

@@ -3,9 +3,10 @@ import { useKlinika } from '../obshchee/kontekst';
 import { api } from '../obshchee/api';
 import { Oshibka, Pole } from '../obshchee/komponenty';
 import { proverka } from '../obshchee/proverka';
+import { estPravo } from '../obshchee/bloki';
 
 export function Struktura() {
-  const { t } = useKlinika();
+  const { user, t } = useKlinika();
   const [rows, setRows] = useState([]);
   const [ob, setOb] = useState([]);
   const [err, setErr] = useState('');
@@ -13,22 +14,30 @@ export function Struktura() {
   const [room, setRoom] = useState({ department_id: '', number: '', room_type: 'Кабинет' });
   const [eq, setEq] = useState({ name: '', inventory_no: '', department_id: '', state: 'ok' });
   function zagruzit() {
-    api('/api/struktura/otdeleniya').then(setRows).catch((e) => setErr(e.message));
-    api('/api/struktura/oborudovanie').then(setOb).catch(() => {});
+    if (estPravo(user, 'departments.manage')) {
+      api('/api/struktura/otdeleniya').then(setRows).catch((e) => setErr(e.message));
+    } else {
+      api('/api/publichnoe/otdeleniya').then(setRows).catch(() => setRows([]));
+    }
+    if (estPravo(user, 'equipment.manage')) {
+      api('/api/struktura/oborudovanie').then(setOb).catch((e) => setErr(e.message));
+    }
   }
-  useEffect(() => { zagruzit(); }, []);
+  useEffect(() => { if (user) zagruzit(); }, [user]);
+  const estOtdel = estPravo(user, 'departments.manage');
+  const estOborud = estPravo(user, 'equipment.manage');
   return (
     <div>
       <h1>{t('structureTitle')}</h1>
       <Oshibka text={err} />
-      {rows.map((d) => (
+      {estOtdel && rows.map((d) => (
         <article key={d.id} className="panel">
           <h2>{d.name}</h2>
           <p>{d.profile}</p>
           <p>{(d.rooms || []).map((r) => `каб. ${r.number} (${r.room_type})`).join(', ') || 'Кабинетов нет'}</p>
         </article>
       ))}
-      <form className="panel" onSubmit={async (e) => {
+      {estOtdel && <form className="panel" onSubmit={async (e) => {
         e.preventDefault();
         const osh = proverka.otdelenie(dep);
         if (osh) { setErr(osh); return; }
@@ -39,8 +48,8 @@ export function Struktura() {
         <Pole label="Название"><input value={dep.name} maxLength={120} onChange={(e) => setDep({ ...dep, name: e.target.value })} required /></Pole>
         <Pole label="Профиль"><input value={dep.profile} maxLength={200} onChange={(e) => setDep({ ...dep, profile: e.target.value })} required /></Pole>
         <button className="knopka" type="submit">Добавить</button>
-      </form>
-      <form className="panel" onSubmit={async (e) => {
+      </form>}
+      {estOtdel && <form className="panel" onSubmit={async (e) => {
         e.preventDefault();
         const osh = proverka.kabinet(room);
         if (osh) { setErr(osh); return; }
@@ -56,12 +65,12 @@ export function Struktura() {
         </Pole>
         <Pole label="Номер"><input value={room.number} maxLength={20} onChange={(e) => setRoom({ ...room, number: e.target.value })} required /></Pole>
         <button className="knopka" type="submit">Добавить кабинет</button>
-      </form>
-      <h2>Оборудование</h2>
-      <table className="tablitsa">
+      </form>}
+      {estOborud && <h2>Оборудование</h2>}
+      {estOborud && <table className="tablitsa">
         <tbody>{ob.map((o) => <tr key={o.id}><td data-label="Инв. номер">{o.inventory_no}</td><td data-label="Название">{o.name}</td><td data-label="Отделение">{o.otdelenie}</td><td data-label="Состояние">{o.state}</td></tr>)}</tbody>
-      </table>
-      <form className="panel" onSubmit={async (e) => {
+      </table>}
+      {estOborud && <form className="panel" onSubmit={async (e) => {
         e.preventDefault();
         const osh = proverka.oborudovanie(eq);
         if (osh) { setErr(osh); return; }
@@ -77,7 +86,7 @@ export function Struktura() {
           </select>
         </Pole>
         <button className="knopka" data-save type="submit">Поставить на учёт</button>
-      </form>
+      </form>}
     </div>
   );
 }

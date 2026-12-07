@@ -5,10 +5,11 @@ import { data } from '../obshchee/format';
 import { useKlinika } from '../obshchee/kontekst';
 import { Oshibka, Pole, Telefon } from '../obshchee/komponenty';
 import { maskTelefon, proverka } from '../obshchee/proverka';
+import { estPravo } from '../obshchee/bloki';
 
 export function Kartapacienta() {
   const { id } = useParams();
-  const { user, t } = useKlinika();
+  const { user } = useKlinika();
   const [p, setP] = useState(null);
   const [err, setErr] = useState('');
   const [pasport, setPasport] = useState('');
@@ -45,13 +46,21 @@ export function Kartapacienta() {
         <button className="knopka-tihaya" type="button" onClick={() => api(`/api/pacienty/${id}/pasport`).then((d) => setPasport(d.nomer || 'нет номера')).catch((e) => setErr(e.message))}>Показать паспорт</button>
       )}
       {pasport && <p>Номер: {pasport}</p>}
-      <form onSubmit={save}>
-        <Oshibka text={err} />
-        <Pole label="Телефон"><Telefon value={phone} onChange={setPhone} /></Pole>
-        <Pole label="Почта"><input value={email} maxLength={120} onChange={(e) => setEmail(e.target.value)} /></Pole>
-        <Pole label="Адрес"><input value={address} maxLength={300} onChange={(e) => setAddress(e.target.value)} /></Pole>
-        <button className="knopka" data-save type="submit">Сохранить контакты</button>
-      </form>
+      <Oshibka text={err} />
+      {estPravo(user, 'contacts.write') ? (
+        <form onSubmit={save}>
+          <Pole label="Телефон"><Telefon value={phone} onChange={setPhone} /></Pole>
+          <Pole label="Почта"><input value={email} maxLength={120} onChange={(e) => setEmail(e.target.value)} /></Pole>
+          <Pole label="Адрес"><input value={address} maxLength={300} onChange={(e) => setAddress(e.target.value)} /></Pole>
+          <button className="knopka" data-save type="submit">Сохранить контакты</button>
+        </form>
+      ) : (
+        <>
+          <p>Телефон: {phone || '—'}</p>
+          <p>Почта: {email || '—'}</p>
+          <p>Адрес: {address || '—'}</p>
+        </>
+      )}
       <div>
         <h2>Договоры</h2>
         {dogovory.map((d) => (

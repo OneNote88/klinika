@@ -3,6 +3,7 @@ import { api } from '../obshchee/api';
 import { useKlinika } from '../obshchee/kontekst';
 import { Metka, Oshibka, Pole } from '../obshchee/komponenty';
 import { proverka } from '../obshchee/proverka';
+import { estPravo } from '../obshchee/bloki';
 
 export function Rezultaty() {
   const { user, t } = useKlinika();
@@ -14,7 +15,7 @@ export function Rezultaty() {
   const [err, setErr] = useState('');
   function zagruzit() {
     api('/api/rezultaty').then(setRows).catch((e) => setErr(e.message));
-    if (user?.role === 'nurse') api('/api/naznacheniya').then(setOrders).catch(() => {});
+    if (estPravo(user, 'results.enter')) api('/api/naznacheniya').then(setOrders).catch(() => {});
   }
   useEffect(() => { if (user) zagruzit(); }, [user]);
   async function vnesti(e) {
@@ -36,11 +37,13 @@ export function Rezultaty() {
     } catch (ex) { setErr(ex.message); }
   }
   if (!user) return null;
+  const vvod = estPravo(user, 'results.enter');
+  const vypusk = estPravo(user, 'results.release');
   return (
     <div>
       <h1>{t('results')}</h1>
       <Oshibka text={err} />
-      {user.role === 'nurse' && (
+      {vvod && (
         <form className="panel" onSubmit={vnesti}>
           <Pole label="Назначение с исследованием">
             <select value={orderId} onChange={(e) => setOrderId(e.target.value)} required>
@@ -52,12 +55,12 @@ export function Rezultaty() {
           <button className="knopka" data-save type="submit">Внести</button>
         </form>
       )}
-      {user.role === 'doctor' && (
+      {vypusk && (
         <Pole label="Комментарий врача, обязателен для критического значения">
           <input value={comment} onChange={(e) => setComment(e.target.value)} />
         </Pole>
       )}
-      <table className="tablitsa">
+      {(vvod || vypusk) && <table className="tablitsa">
         <thead><tr><th>Пациент</th><th>Исследование</th><th>Значение</th><th>Оценка</th><th>Статус</th><th></th></tr></thead>
         <tbody>
           {rows.map((r) => (
@@ -67,11 +70,11 @@ export function Rezultaty() {
               <td data-label="Значение">{r.value_num ?? r.value_text} {r.unit}</td>
               <td data-label="Оценка"><Metka kod={r.flag} /></td>
               <td data-label="Статус"><Metka kod={r.status} /></td>
-              <td className="yacheyka-knopka">{user.role === 'doctor' && r.status !== 'released' && <button className="knopka knopka-mal" type="button" onClick={() => vypustit(r.id)}>Выпустить</button>}</td>
+              <td className="yacheyka-knopka">{vypusk && r.status !== 'released' && <button className="knopka knopka-mal" type="button" onClick={() => vypustit(r.id)}>Выпустить</button>}</td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </table>}
     </div>
   );
 }

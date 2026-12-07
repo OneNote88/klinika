@@ -6,6 +6,7 @@ import { useKlinika } from '../obshchee/kontekst';
 import { Oshibka, Pole } from '../obshchee/komponenty';
 import { KnopkiEksporta } from '../obshchee/vygruzka';
 import { proverka } from '../obshchee/proverka';
+import { estPravo } from '../obshchee/bloki';
 
 function chislo(value) {
   const n = Number(value);
@@ -54,8 +55,12 @@ export function Otchety() {
       return;
     }
     setErr('');
-    api('/api/otchety/zagruzka').then(setZagruzka).catch((e) => setErr(e.message));
-    api('/api/otchety/ochered').then(setOchered).catch(() => {});
+    if (user.permissions.includes('reports.medical')) {
+      api('/api/otchety/zagruzka').then(setZagruzka).catch((e) => setErr(e.message));
+    }
+    if (user.permissions.includes('reports.queue')) {
+      api('/api/otchety/ochered').then(setOchered).catch(() => {});
+    }
     if (user.permissions.includes('reports.finance')) {
       const q = new URLSearchParams();
       if (from) q.set('from', from);
@@ -79,18 +84,18 @@ export function Otchety() {
       <p className="podskazka-vygruzki">
         Цифра справа от полосы — это значение отчёта. Кнопка Excel сохраняет книгу .xlsx, кнопка CSV — ту же таблицу текстовым файлом.
       </p>
-      <div className="ryad">
+      {estPravo(user, 'reports.finance') && <div className="ryad">
         <Pole label="Период с">
           <input data-filtr type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
         </Pole>
         <Pole label="Период по">
           <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         </Pole>
-      </div>
-      <p className="tihiy">Сейчас в доходах: {period}. Загрузка врачей и очередь считаются по всем записям.</p>
+      </div>}
+      {estPravo(user, 'reports.finance') && <p className="tihiy">Сейчас в доходах: {period}. Загрузка врачей и очередь считаются по всем записям.</p>}
       <Oshibka text={err} />
       <div className="grafiki">
-        <article className="panel">
+        {estPravo(user, 'reports.medical') && <article className="panel">
           <h2>{t('doctorLoad')}</h2>
           <p className="tihiy">Число приёмов, без отменённых и перенесённых.</p>
           <Polosy
@@ -118,8 +123,8 @@ export function Otchety() {
             zagolovki={['Врач', 'Приёмы', 'Свободные окна', 'Отмены', 'Неявки']}
             stroki={zagruzka.map((row) => [row.full_name, chislo(row.priemy), chislo(row.svobodno), chislo(row.otmeny), chislo(row.neyavki)])}
           />
-        </article>
-        <article className="panel">
+        </article>}
+        {estPravo(user, 'reports.queue') && <article className="panel">
           <h2>{t('queueTitle')}</h2>
           <p className="tihiy">Сколько записей сейчас в каждом статусе. Всего: {ochered.reduce((sum, row) => sum + chislo(row.kolichestvo), 0)}.</p>
           <Polosy
@@ -133,8 +138,8 @@ export function Otchety() {
             zagolovki={['Статус', 'Количество записей']}
             stroki={ochered.map((row) => [statusName(yazyk, row.status), chislo(row.kolichestvo)])}
           />
-        </article>
-        {dohody && (
+        </article>}
+        {estPravo(user, 'reports.finance') && dohody && (
           <article className="panel">
             <h2>{t('incomeTitle')}</h2>
             <p className="tihiy">Период: {period}. Оплаты минус возвраты.</p>
@@ -159,7 +164,7 @@ export function Otchety() {
             />
           </article>
         )}
-        {kachestvo && (
+        {estPravo(user, 'reports.medical') && kachestvo && (
           <article className="panel">
             <h2>{t('quality')}</h2>
             <Polosy

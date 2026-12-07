@@ -3,17 +3,21 @@ import { api, skachat } from '../obshchee/api';
 import { data } from '../obshchee/format';
 import { useKlinika } from '../obshchee/kontekst';
 import { Oshibka } from '../obshchee/komponenty';
+import { estPravo } from '../obshchee/bloki';
 
 export function Dokumenty() {
   const { user, t } = useKlinika();
   const [rows, setRows] = useState([]);
   const [err, setErr] = useState('');
-  useEffect(() => { if (user) api('/api/dokumenty').then(setRows).catch((e) => setErr(e.message)); }, [user]);
+  const chtenie = estPravo(user, 'documents.read');
+  const vypusk = estPravo(user, 'documents.write');
+  useEffect(() => { if (chtenie) api('/api/dokumenty').then(setRows).catch((e) => setErr(e.message)); }, [chtenie]);
   return (
     <div>
       <h1>{t('documents')}</h1>
       <Oshibka text={err} />
-      <table className="tablitsa">
+      {vypusk && <p className="panel">Новая версия документа создаётся при подписи медицинской записи или выпуске результата.</p>}
+      {chtenie && <table className="tablitsa">
         <thead><tr><th>Дата</th><th>Пациент</th><th>Документ</th><th>Версия</th><th></th></tr></thead>
         <tbody>
           {rows.map((d) => (
@@ -26,7 +30,7 @@ export function Dokumenty() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table>}
     </div>
   );
 }

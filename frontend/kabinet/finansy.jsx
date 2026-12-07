@@ -5,6 +5,7 @@ import { proverka } from '../obshchee/proverka';
 import { dengi } from '../obshchee/format';
 import { useKlinika } from '../obshchee/kontekst';
 import { Metka, Oshibka, Pole } from '../obshchee/komponenty';
+import { estPravo } from '../obshchee/bloki';
 
 export function Finansy() {
   const { user, t } = useKlinika();
@@ -25,6 +26,9 @@ export function Finansy() {
   }
   if (!user) return null;
   const fmt = user.settings?.number_format;
+  const spisok = estPravo(user, 'invoices.read') || estPravo(user, 'invoices.pay');
+  const oformlenie = estPravo(user, 'invoices.write');
+  const oplata = estPravo(user, 'invoices.pay');
   return (
     <div>
       <div className="ryad" style={{ justifyContent: 'space-between' }}>
@@ -32,8 +36,9 @@ export function Finansy() {
         {user.permissions.includes('reports.finance') && <KnopkiIzCsv put="/api/eksport/finansy.csv" imya="finansy" onOshibka={setErr} />}
       </div>
       <Oshibka text={err} />
-      <Pole label="Сумма оплаты, пусто — весь долг"><input value={summa} onChange={(e) => setSumma(e.target.value)} /></Pole>
-      <table className="tablitsa">
+      {oformlenie && <p className="panel">Счёт и строка услуги оформляются при записи на приём. Этот блок скрывается, если снять право «Оформление услуг».</p>}
+      {oplata && <Pole label="Сумма оплаты, пусто — весь долг"><input value={summa} onChange={(e) => setSumma(e.target.value)} /></Pole>}
+      {spisok && <table className="tablitsa">
         <thead><tr><th>Счёт</th><th>Пациент</th><th>Начислено</th><th>Оплачено</th><th>Долг</th><th>Статус</th><th></th></tr></thead>
         <tbody>
           {rows.map((s) => (
@@ -44,11 +49,11 @@ export function Finansy() {
               <td data-label="Оплачено">{dengi(s.oplacheno, fmt)}</td>
               <td data-label="Долг">{dengi(s.dolg, fmt)}</td>
               <td data-label="Статус"><Metka kod={s.status} /></td>
-              <td className="yacheyka-knopka">{Number(s.dolg) > 0 && s.status !== 'cancelled' && <button className="knopka knopka-mal" data-save type="button" onClick={() => oplatit(s.id, s.dolg)}>Оплатить</button>}</td>
+              <td className="yacheyka-knopka">{oplata && Number(s.dolg) > 0 && s.status !== 'cancelled' && <button className="knopka knopka-mal" data-save type="button" onClick={() => oplatit(s.id, s.dolg)}>Оплатить</button>}</td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </table>}
     </div>
   );
 }

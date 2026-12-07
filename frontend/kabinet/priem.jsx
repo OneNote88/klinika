@@ -4,6 +4,7 @@ import { data } from '../obshchee/format';
 import { useKlinika } from '../obshchee/kontekst';
 import { Oshibka, Pole } from '../obshchee/komponenty';
 import { proverka } from '../obshchee/proverka';
+import { estPravo } from '../obshchee/bloki';
 
 export function Priem() {
   const { user, t } = useKlinika();
@@ -79,6 +80,9 @@ export function Priem() {
   }
 
   if (!user) return null;
+  const chtenie = estPravo(user, 'records.read');
+  const podpisPrava = estPravo(user, 'records.write');
+  const naznachenie = estPravo(user, 'orders.create');
   return (
     <div>
       <h1>{t('visit')}</h1>
@@ -91,7 +95,7 @@ export function Priem() {
         </select>
       </Pole>
       {!zapisi.length && <p className="tihiy">Нет пациентов со статусом «прибыл» или «на приёме». Регистратор сначала отмечает прибытие.</p>}
-      <form className="panel" onSubmit={podpis}>
+      {podpisPrava && <form className="panel" onSubmit={podpis}>
         <h2>Медицинская запись</h2>
         <Pole label="Жалобы"><textarea value={form.complaints} onChange={(e) => setForm({ ...form, complaints: e.target.value })} required /></Pole>
         <Pole label="Осмотр"><textarea value={form.exam} onChange={(e) => setForm({ ...form, exam: e.target.value })} /></Pole>
@@ -104,15 +108,15 @@ export function Priem() {
         </Pole>
         <Pole label="Причина новой версии"><input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} /></Pole>
         <button className="knopka" data-save type="submit" disabled={!id}>Подписать версию</button>
-      </form>
-      {!!versii.length && (
+      </form>}
+      {chtenie && !!versii.length && (
         <div className="panel">
           {versii.map((v) => (
             <p key={v.id}><b>Версия {v.version}.</b> {v.conclusion} Диагноз: {v.diagnozy || '—'}</p>
           ))}
         </div>
       )}
-      <form className="panel" onSubmit={naznachit}>
+      {naznachenie && <form className="panel" onSubmit={naznachit}>
         <h2>Назначение</h2>
         <Pole label="Вид">
           <select value={order.order_kind} onChange={(e) => setOrder({ ...order, order_kind: e.target.value })}>
@@ -133,7 +137,7 @@ export function Priem() {
         )}
         <Pole label="Дозировка или период"><input value={order.dosage} onChange={(e) => setOrder({ ...order, dosage: e.target.value })} /></Pole>
         <button className="knopka" type="submit" disabled={!id}>Назначить</button>
-      </form>
+      </form>}
     </div>
   );
 }
