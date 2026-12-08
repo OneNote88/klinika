@@ -114,9 +114,12 @@ h1, h2, h3, p, li, td, th, label, .polosa-imya { overflow-wrap: anywhere; }
 .tihiy { color: var(--tihiy); }
 .sekciya { padding: 20px 0; }
 .ryad { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.podval { border-top: 1px solid var(--liniya); margin-top: 28px; padding: 24px 0 32px; color: var(--tihiy); background: var(--bumaga); }
+.obolochka { min-height: 100vh; display: flex; flex-direction: column; }
+.stranica { flex: 1 0 auto; }
+.podval { border-top: 1px solid var(--liniya); margin-top: 28px; padding: 24px 0 72px; color: var(--tihiy); background: var(--bumaga); }
 .podval .ramka { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 16px; }
 .podval a { text-decoration: none; }
+.podval strong { color: var(--tekst); }
 
 .pole { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .pole span { font-size: 13px; color: var(--tihiy); }

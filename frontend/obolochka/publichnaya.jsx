@@ -14,7 +14,7 @@ export function Publichnaya() {
   const { user, t } = useKlinika();
   const [menu, setMenu] = useState(false);
   return (
-    <>
+    <div className="obolochka">
       <div className="verhnyaya">
         <div className="ramka">
           <span>ул. Нагорная, д. 17, корп. 6</span>
@@ -37,7 +37,9 @@ export function Publichnaya() {
           </div>
         </div>
       </header>
-      <Outlet />
+      <main className="stranica">
+        <Outlet />
+      </main>
       <footer className="podval">
         <div className="ramka">
           <div>
@@ -47,6 +49,7 @@ export function Publichnaya() {
           <div>
             <div>г. Москва, ул. Нагорная, д. 17, корп. 6</div>
             <div>м. Нагорная</div>
+            <div><a href="tel:+74950237038">+7 (495) 023-70-38</a></div>
             <div><a href="mailto:vip@yusupovs.com">vip@yusupovs.com</a></div>
           </div>
           <div>
@@ -55,6 +58,6 @@ export function Publichnaya() {
           </div>
         </div>
       </footer>
-    </>
+    </div>
   );
 }

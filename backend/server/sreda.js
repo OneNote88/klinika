@@ -35,7 +35,7 @@ function otvetOshibki(res, e) {
 }
 
 function normalizovat(e) {
-  if (e.status && e.kod) return e;
+  if (e.status && e.kod) return { status: e.status, kod: e.kod, soobshenie: e.soobshenie || e.message };
   if (e.code === 'P0001') {
     return {
       status: e.detail === 'NET_PRAV' ? 403 : 400,
