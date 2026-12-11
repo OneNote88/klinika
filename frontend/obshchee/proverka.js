@@ -21,10 +21,15 @@ function first(list) {
   return list.find(Boolean) || '';
 }
 
+function say(ru, en) {
+  const lang = typeof localStorage === 'undefined' ? 'ru' : localStorage.getItem('yazyk');
+  return lang === 'en' ? en : ru;
+}
+
 function fio(value) {
   const v = String(value || '').trim();
-  if (v.length < 3 || v.length > 120) return 'ФИО: от 3 до 120 символов';
-  if (!/^[\p{L}\s.'-]+$/u.test(v)) return 'ФИО: только буквы, пробел, дефис или точка';
+  if (v.length < 3 || v.length > 120) return say('ФИО: от 3 до 120 символов', 'Full name: 3 to 120 characters');
+  if (!/^[\p{L}\s.'-]+$/u.test(v)) return say('ФИО: только буквы, пробел, дефис или точка', 'Full name: letters, spaces, hyphens or dots only');
   return '';
 }
 
@@ -46,34 +51,34 @@ export function maskTelefon(value) {
 function phone(value) {
   const v = String(value || '').trim();
   if (!v) return '';
-  if (!/^\+7 \d{3} \d{3} \d{2} \d{2}$/.test(v)) return 'Телефон введите полностью: +7 901 500 31 81';
+  if (!/^\+7 \d{3} \d{3} \d{2} \d{2}$/.test(v)) return say('Телефон введите полностью: +7 901 500 31 81', 'Enter the full phone number: +7 901 500 31 81');
   return '';
 }
 
 function email(value) {
   const v = String(value || '').trim();
   if (!v) return '';
-  if (v.length > 120 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return 'Почта указана неверно';
+  if (v.length > 120 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return say('Почта указана неверно', 'The email address is invalid');
   return '';
 }
 
 function birth(value) {
   const d = razobratDatu(value);
-  if (!d) return 'Дата рождения: укажите существующую дату';
-  if (d > segodnya()) return 'Дата рождения не может быть в будущем';
-  if (d.getFullYear() < 1900) return 'Дата рождения не раньше 1900 года';
+  if (!d) return say('Дата рождения: укажите существующую дату', 'Date of birth: enter a real date');
+  if (d > segodnya()) return say('Дата рождения не может быть в будущем', 'Date of birth cannot be in the future');
+  if (d.getFullYear() < 1900) return say('Дата рождения не раньше 1900 года', 'Date of birth cannot be before 1900');
   return '';
 }
 
 function login(value) {
   const v = String(value || '').trim().toLowerCase();
-  if (!/^[a-z0-9._-]{3,40}$/.test(v)) return 'Логин: 3–40 символов, латиница, цифры, точка или дефис';
+  if (!/^[a-z0-9._-]{3,40}$/.test(v)) return say('Логин: 3–40 символов, латиница, цифры, точка или дефис', 'Login: 3–40 characters, Latin letters, digits, a dot or a hyphen');
   return '';
 }
 
 function password(value) {
   const v = String(value || '');
-  if (v.length < 8 || v.length > 72) return 'Пароль: от 8 до 72 символов';
+  if (v.length < 8 || v.length > 72) return say('Пароль: от 8 до 72 символов', 'Password: 8 to 72 characters');
   return '';
 }
 
@@ -142,7 +147,7 @@ export const proverka = {
     return first([
       fio(form.full_name), birth(form.birth_date), phone(form.phone), email(form.email), dlina(form.address, 'Адрес', 300),
       login(form.login), password(form.password),
-      form.consent ? '' : 'Нужно согласие на обработку персональных данных',
+      form.consent ? '' : say('Нужно согласие на обработку персональных данных', 'Consent to personal data processing is required'),
     ]);
   },
   polzovatel(form) {
@@ -243,11 +248,10 @@ export const proverka = {
   },
   nastroiki(form) {
     return first([
-      ['ru', 'en'].includes(form.language) ? '' : 'Язык: русский или английский',
-      ['light', 'dark'].includes(form.theme) ? '' : 'Тема: светлая или тёмная',
-      ['dd.MM.yyyy', 'yyyy-MM-dd'].includes(form.date_format) ? '' : 'Неизвестный формат даты',
-      ['ru', 'en'].includes(form.number_format) ? '' : 'Неизвестный формат чисел',
-      [10, 20, 50].includes(Number(form.page_size)) ? '' : 'Размер страницы: 10, 20 или 50',
+      ['ru', 'en'].includes(form.language) ? '' : say('Язык: русский или английский', 'Language: Russian or English'),
+      ['light', 'dark'].includes(form.theme) ? '' : say('Тема: светлая или тёмная', 'Theme: light or dark'),
+      ['dd.MM.yyyy', 'yyyy-MM-dd'].includes(form.date_format) ? '' : say('Неизвестный формат даты', 'Unknown date format'),
+      ['ru', 'en'].includes(form.number_format) ? '' : say('Неизвестный формат чисел', 'Unknown number format'),
     ]);
   },
   obekt(value) {

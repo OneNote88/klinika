@@ -3,12 +3,12 @@ import { hotkeyName } from '../obshchee/perevod';
 import { KLAVISHI } from '../obshchee/goryachie';
 
 const CVETA = [
-  ['Фон', 'var(--fon)'],
-  ['Бумага', 'var(--bumaga)'],
-  ['Акцент', '#7a2436'],
-  ['Текст', 'var(--tekst)'],
-  ['Тихий', 'var(--tihiy)'],
-  ['Линия', 'var(--liniya)'],
+  ['colorBg', 'var(--fon)'],
+  ['colorPaper', 'var(--bumaga)'],
+  ['colorAccent', '#7a2436'],
+  ['colorText', 'var(--tekst)'],
+  ['colorMuted', 'var(--tihiy)'],
+  ['colorLine', 'var(--liniya)'],
 ];
 
 export function Brendbuk() {
@@ -18,38 +18,38 @@ export function Brendbuk() {
       <h1>{t('styleTitle')}</h1>
       <div className="setka">
         <article className="panel">
-          <h2>Палитра</h2>
+          <h2>{t('palette')}</h2>
           <div className="palitra">
-            {CVETA.map(([name, cvet]) => (
-              <div key={name}>
+            {CVETA.map(([key, cvet]) => (
+              <div key={key}>
                 <div className="obrazec" style={{ background: cvet }} />
-                <div className="tihiy">{name}</div>
+                <div className="tihiy">{t(key)}</div>
               </div>
             ))}
           </div>
         </article>
         <article className="panel">
-          <h2>Шрифты</h2>
+          <h2>{t('fonts')}</h2>
           <p>Manrope</p>
         </article>
         <article className="panel">
-          <h2>Сетка из 12 колонок</h2>
+          <h2>{t('grid12')}</h2>
           <div className="setka-brend">{Array.from({ length: 12 }, (_, i) => <i key={i} />)}</div>
           <p className="tihiy">8 px</p>
         </article>
       </div>
       <article className="panel">
-        <h2>Иконки-кнопки</h2>
+        <h2>{t('icons')}</h2>
         <div className="ryad">
-          <button className="knopka" type="button">Основное действие</button>
-          <button className="knopka-tihaya" type="button">Второе действие</button>
-          <span className="metka">Статус</span>
+          <button className="knopka" type="button">{t('primaryAction')}</button>
+          <button className="knopka-tihaya" type="button">{t('secondaryAction')}</button>
+          <span className="metka">{t('statusWord')}</span>
         </div>
       </article>
       <article className="panel">
         <h2>{t('hotkeys')}</h2>
         <table className="tablitsa">
-          <tbody>{KLAVISHI.map(([k, key]) => <tr key={k}><td data-label="Клавиша">{k}</td><td data-label="Действие">{hotkeyName(yazyk, key)}</td></tr>)}</tbody>
+          <tbody>{KLAVISHI.map(([k, key]) => <tr key={k}><td data-label={t('keysButton')}>{k}</td><td data-label={t('hotkeys')}>{hotkeyName(yazyk, key)}</td></tr>)}</tbody>
         </table>
       </article>
     </div>

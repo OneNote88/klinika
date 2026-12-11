@@ -21,8 +21,12 @@ function router() {
         throw sayt(403, 'NET_PRAV', 'Нет доступа к отчёту загрузки');
       }
       const rows = await vTranzakcii(req, async (c) => (await c.query(
-        `SELECT * FROM v_zagruzka WHERE ($1::int IS NULL OR staff_id = $1) ORDER BY full_name`,
-        [req.user.role === 'doctor' ? req.user.staff_id : null]
+        req.user.role === 'admin'
+          ? `SELECT z.staff_id, u.login AS full_name, z.otdelenie, z.priemy, z.svobodno, z.otmeny, z.neyavki
+             FROM v_zagruzka z JOIN staff s ON s.id = z.staff_id JOIN users u ON u.id = s.user_id
+             ORDER BY u.login`
+          : `SELECT * FROM v_zagruzka WHERE ($1::int IS NULL OR staff_id = $1) ORDER BY full_name`,
+        req.user.role === 'admin' ? [] : [req.user.role === 'doctor' ? req.user.staff_id : null]
       )).rows);
       res.json(rows);
     } catch (e) { next(e); }

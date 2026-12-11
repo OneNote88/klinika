@@ -39,7 +39,10 @@ function router() {
            LIMIT $${params.length - 1} OFFSET $${params.length}`,
           params
         );
-        return { rows: rows.rows, total: total.rows[0].n, page, limit };
+        const spisok = req.user.role === 'admin'
+          ? rows.rows.map((row) => ({ ...row, phone: null, email: null, address: null, policy_number: null, passport_mask: null }))
+          : rows.rows;
+        return { rows: spisok, total: total.rows[0].n, page, limit };
       });
       res.json(data);
     } catch (e) { next(e); }

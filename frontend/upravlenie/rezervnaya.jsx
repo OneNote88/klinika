@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useKlinika } from '../obshchee/kontekst';
-import { api } from '../obshchee/api';
+import { api, skachat } from '../obshchee/api';
 import { Oshibka } from '../obshchee/komponenty';
 
 export function Rezervnaya() {
@@ -29,7 +29,13 @@ export function Rezervnaya() {
             <tr key={f.file}>
               <td data-label="Файл">{f.file}</td>
               <td data-label="Размер">{f.razmer} байт</td>
-              <td className="yacheyka-knopka"><button className="knopka-mal knopka-tihaya" type="button" onClick={async () => {
+              <td className="yacheyka-knopka">
+                <button className="knopka-mal knopka-tihaya" type="button" onClick={() => skachat(`/api/rezervnaya/csv?file=${encodeURIComponent(f.file)}`, f.file.replace(/\.json$/, '.csv')).catch((e) => setErr(e.message))}>CSV</button>
+                <button className="knopka-mal knopka-tihaya" type="button" onClick={async () => {
+                  try { await api('/api/rezervnaya', { method: 'DELETE', body: { file: f.file } }); zagruzit(); }
+                  catch (e) { setErr(e.message); }
+                }}>Удалить</button>
+                <button className="knopka-mal knopka-tihaya" type="button" onClick={async () => {
                 try {
                   const otvet = await api('/api/rezervnaya/vosstanovit', { method: 'POST', body: { file: f.file } });
                   setErr('');

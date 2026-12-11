@@ -16,11 +16,15 @@ function router() {
       const password = String(req.body.password || '');
       if (!login || !password) throw sayt(400, 'VHOD', 'Введите логин и пароль');
       const q = await pool.query(
-        `SELECT u.id, u.password_hash, u.status FROM users u WHERE u.login = $1`,
+        `SELECT u.id, u.password_hash, u.status, u.block_reason FROM users u WHERE u.login = $1`,
         [login]
       );
       const row = q.rows[0];
       const ok = await bcrypt.compare(password, row ? row.password_hash : DUMMY);
+      if (row && ok && row.status === 'blocked') {
+        const prichina = String(row.block_reason || '').trim() || 'не указана';
+        return next(sayt(403, 'BLOK', `Учётная запись заблокирована. Причина: ${prichina}`));
+      }
       if (!row || !ok || row.status !== 'active') {
         return next(sayt(401, 'VHOD', 'Неверный логин или пароль'));
       }
@@ -152,7 +156,7 @@ function router() {
       const theme = b.theme ?? req.user.settings.theme;
       const dateFormat = b.date_format ?? req.user.settings.date_format;
       const numberFormat = b.number_format ?? req.user.settings.number_format;
-      const pageSize = Number(b.page_size ?? req.user.settings.page_size);
+      const pageSize = Number(req.user.settings.page_size || 10);
       const language = b.language ?? req.user.settings.language ?? 'ru';
       let filters = b.saved_filters ?? req.user.settings.saved_filters;
       if (!['light', 'dark'].includes(theme)) throw sayt(400, 'TEMA', 'Тема: light или dark');

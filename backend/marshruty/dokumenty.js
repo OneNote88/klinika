@@ -43,8 +43,9 @@ function router() {
           where += ` AND d.patient_id = $${params.length}`;
         } else if (req.user.role === 'doctor') {
           params.push(req.user.id);
-          where += ` AND vidit_meddannye($${params.length}, d.patient_id)`;
+          where += ` AND vidit_meddannye($${params.length}, d.patient_id) AND d.doc_type IN ('conclusion', 'lab', 'extract')`;
         } else if (req.user.role === 'registrar' && req.user.permissions.includes('documents.read')) {
+          where += ` AND d.doc_type IN ('certificate', 'invoice', 'receipt')`;
           if (req.query.patient_id) {
             params.push(Number(req.query.patient_id));
             where += ` AND d.patient_id = $${params.length}`;
@@ -53,6 +54,10 @@ function router() {
           throw sayt(403, 'NET_PRAV', 'Документы выдаёт врач');
         } else {
           throw sayt(403, 'NET_PRAV', 'Нет доступа к документам');
+        }
+        if (req.query.q) {
+          params.push(`%${String(req.query.q).trim()}%`);
+          where += ` AND (p.full_name ILIKE $${params.length} OR d.title ILIKE $${params.length})`;
         }
         const q = await c.query(
           `SELECT d.id, d.patient_id, d.doc_type, d.title, d.version, d.status, d.created_at, p.full_name AS pacient
@@ -74,7 +79,10 @@ function router() {
       const docRow = await vTranzakcii(req, async (c) => {
         const q = await c.query(`SELECT * FROM documents WHERE id = $1 AND status = 'active'`, [req.params.id]);
         if (!q.rows[0]) throw sayt(404, 'NET', 'Документ не найден');
-        await dostup(c, req.user, q.rows[0].patient_id, true);
+        const med = ['conclusion', 'lab', 'extract'].includes(q.rows[0].doc_type);
+        if (req.user.role === 'registrar' && med) throw sayt(403, 'NET_PRAV', 'Медицинский документ открывает врач');
+        if (req.user.role === 'doctor' && !med) throw sayt(403, 'NET_PRAV', 'Этот документ ведёт регистратор');
+        await dostup(c, req.user, q.rows[0].patient_id, !med);
         return q.rows[0];
       });
       const buf = await pdfBuffer(`${docRow.title}\nВерсия ${docRow.version}\n\n${docRow.body}`);

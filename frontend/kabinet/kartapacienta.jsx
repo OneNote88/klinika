@@ -9,7 +9,7 @@ import { estPravo } from '../obshchee/bloki';
 
 export function Kartapacienta() {
   const { id } = useParams();
-  const { user } = useKlinika();
+  const { user, t } = useKlinika();
   const [p, setP] = useState(null);
   const [err, setErr] = useState('');
   const [pasport, setPasport] = useState('');
@@ -43,7 +43,7 @@ export function Kartapacienta() {
       <p>Полис: {p.policy_number || '—'}</p>
       <p>Паспорт: {p.passport_mask || 'не указан'}</p>
       {user?.permissions.includes('patients.write') && (
-        <button className="knopka-tihaya" type="button" onClick={() => api(`/api/pacienty/${id}/pasport`).then((d) => setPasport(d.nomer || 'нет номера')).catch((e) => setErr(e.message))}>Показать паспорт</button>
+        <button className="knopka-tihaya" type="button" onClick={() => api(`/api/pacienty/${id}/pasport`).then((d) => setPasport(d.nomer || 'нет номера')).catch((e) => setErr(e.message))}>{t('showPassport')}</button>
       )}
       {pasport && <p>Номер: {pasport}</p>}
       <Oshibka text={err} />
@@ -52,7 +52,7 @@ export function Kartapacienta() {
           <Pole label="Телефон"><Telefon value={phone} onChange={setPhone} /></Pole>
           <Pole label="Почта"><input value={email} maxLength={120} onChange={(e) => setEmail(e.target.value)} /></Pole>
           <Pole label="Адрес"><input value={address} maxLength={300} onChange={(e) => setAddress(e.target.value)} /></Pole>
-          <button className="knopka" data-save type="submit">Сохранить контакты</button>
+          <button className="knopka" data-save type="submit">{t('saveContacts')}</button>
         </form>
       ) : (
         <>
@@ -62,7 +62,7 @@ export function Kartapacienta() {
         </>
       )}
       <div>
-        <h2>Договоры</h2>
+        <h2>{t('contracts')}</h2>
         {dogovory.map((d) => (
           <p key={d.id}>{d.insurer || d.org_name || 'Договор'}: {d.tariff || 'без тарифа'}, {data(d.valid_from, user?.settings?.date_format)} — {data(d.valid_to, user?.settings?.date_format)}</p>
         ))}
@@ -82,7 +82,7 @@ export function Kartapacienta() {
             <Pole label="Тариф"><input value={dogovor.tariff} onChange={(e) => setDogovor({ ...dogovor, tariff: e.target.value })} /></Pole>
             <Pole label="Действует с"><input type="date" value={dogovor.valid_from} onChange={(e) => setDogovor({ ...dogovor, valid_from: e.target.value })} required /></Pole>
             <Pole label="Действует по"><input type="date" value={dogovor.valid_to} onChange={(e) => setDogovor({ ...dogovor, valid_to: e.target.value })} required /></Pole>
-            <button className="knopka" type="submit">Добавить договор</button>
+            <button className="knopka" type="submit">{t('addContract')}</button>
           </form>
         )}
       </div>

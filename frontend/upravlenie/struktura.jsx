@@ -8,6 +8,7 @@ import { estPravo } from '../obshchee/bloki';
 export function Struktura() {
   const { user, t } = useKlinika();
   const [rows, setRows] = useState([]);
+  const [q, setQ] = useState('');
   const [ob, setOb] = useState([]);
   const [err, setErr] = useState('');
   const [dep, setDep] = useState({ name: '', profile: '' });
@@ -29,8 +30,9 @@ export function Struktura() {
   return (
     <div>
       <h1>{t('structureTitle')}</h1>
+      <input data-filtr placeholder="Фильтр по отделению" value={q} onChange={(e) => setQ(e.target.value)} />
       <Oshibka text={err} />
-      {estOtdel && rows.map((d) => (
+      {estOtdel && rows.filter((d) => !q || String(d.name).toLowerCase().includes(q.toLowerCase())).map((d) => (
         <article key={d.id} className="panel">
           <h2>{d.name}</h2>
           <p>{d.profile}</p>
@@ -68,7 +70,7 @@ export function Struktura() {
       </form>}
       {estOborud && <h2>Оборудование</h2>}
       {estOborud && <table className="tablitsa">
-        <tbody>{ob.map((o) => <tr key={o.id}><td data-label="Инв. номер">{o.inventory_no}</td><td data-label="Название">{o.name}</td><td data-label="Отделение">{o.otdelenie}</td><td data-label="Состояние">{o.state}</td></tr>)}</tbody>
+        <tbody>{ob.filter((o) => !q || `${o.name} ${o.otdelenie}`.toLowerCase().includes(q.toLowerCase())).map((o) => <tr key={o.id}><td data-label="Инв. номер">{o.inventory_no}</td><td data-label="Название">{o.name}</td><td data-label="Отделение">{o.otdelenie}</td><td data-label="Состояние">{o.state}</td></tr>)}</tbody>
       </table>}
       {estOborud && <form className="panel" onSubmit={async (e) => {
         e.preventDefault();

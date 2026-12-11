@@ -29,6 +29,7 @@ fi
 
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE TABLE IF NOT EXISTS rezervnye_kopii (imya text PRIMARY KEY, sozdano timestamptz NOT NULL DEFAULT now(), telo jsonb NOT NULL);"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f /app/baza/skripty/uslugi-vrachi.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f /app/baza/skripty/dorabotka.sql
 
 cd /app/backend
 exec node server/server.js

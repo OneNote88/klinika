@@ -27,6 +27,7 @@ CREATE TABLE users (
   phone text,
   email text CHECK (email IS NULL OR email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
   status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'blocked')),
+  block_reason text,
   role_id smallint NOT NULL REFERENCES roles (id),
   created_at timestamptz NOT NULL DEFAULT now(),
   last_login timestamptz
@@ -316,6 +317,7 @@ CREATE TABLE audit_log (
   user_id integer,
   happened_at timestamptz NOT NULL DEFAULT now(),
   action text NOT NULL,
+  outcome text NOT NULL DEFAULT 'allowed' CHECK (outcome IN ('allowed', 'denied')),
   object_type text NOT NULL,
   object_id text,
   old_value jsonb,

@@ -10,6 +10,8 @@ import { estPravo } from '../obshchee/bloki';
 export function Finansy() {
   const { user, t } = useKlinika();
   const [rows, setRows] = useState([]);
+  const [q, setQ] = useState('');
+  const [status, setStatus] = useState('');
   const [err, setErr] = useState('');
   const [summa, setSumma] = useState('');
   function zagruzit() { api('/api/scheta').then(setRows).catch((e) => setErr(e.message)); }
@@ -36,12 +38,22 @@ export function Finansy() {
         {user.permissions.includes('reports.finance') && <KnopkiIzCsv put="/api/eksport/finansy.csv" imya="finansy" onOshibka={setErr} />}
       </div>
       <Oshibka text={err} />
+      <div className="ryad">
+        <input data-filtr placeholder="Поиск по пациенту" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">Все статусы</option>
+          <option value="issued">Выставлен</option>
+          <option value="paid">Оплачен</option>
+          <option value="partial">Частично</option>
+          <option value="cancelled">Отменён</option>
+        </select>
+      </div>
       {oformlenie && <p className="panel">Счёт и строка услуги оформляются при записи на приём. Этот блок скрывается, если снять право «Оформление услуг».</p>}
       {oplata && <Pole label="Сумма оплаты, пусто — весь долг"><input value={summa} onChange={(e) => setSumma(e.target.value)} /></Pole>}
       {spisok && <table className="tablitsa">
-        <thead><tr><th>Счёт</th><th>Пациент</th><th>Начислено</th><th>Оплачено</th><th>Долг</th><th>Статус</th><th></th></tr></thead>
+        <thead><tr><th>{t('invoice')}</th><th>{t('patient')}</th><th>{t('accrued')}</th><th>{t('paidSum')}</th><th>{t('debt')}</th><th>{t('statusWord')}</th><th></th></tr></thead>
         <tbody>
-          {rows.map((s) => (
+          {rows.filter((s) => (!status || s.status === status) && (!q || String(s.pacient).toLowerCase().includes(q.toLowerCase()))).map((s) => (
             <tr key={s.id}>
               <td data-label="Счёт">{s.id}</td>
               <td data-label="Пациент">{s.pacient}</td>
@@ -49,7 +61,7 @@ export function Finansy() {
               <td data-label="Оплачено">{dengi(s.oplacheno, fmt)}</td>
               <td data-label="Долг">{dengi(s.dolg, fmt)}</td>
               <td data-label="Статус"><Metka kod={s.status} /></td>
-              <td className="yacheyka-knopka">{oplata && Number(s.dolg) > 0 && s.status !== 'cancelled' && <button className="knopka knopka-mal" data-save type="button" onClick={() => oplatit(s.id, s.dolg)}>Оплатить</button>}</td>
+              <td className="yacheyka-knopka">{oplata && Number(s.dolg) > 0 && s.status !== 'cancelled' && <button className="knopka knopka-mal" data-save type="button" onClick={() => oplatit(s.id, s.dolg)}>{t('pay')}</button>}</td>
             </tr>
           ))}
         </tbody>

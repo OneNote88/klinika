@@ -1,5 +1,6 @@
 const express = require('express');
 const { vTranzakcii, sayt } = require('../server/sreda');
+const EDINICY = ['ммоль/л', 'г/л', '%', 'мм рт. ст.', '°C', 'ед/л', 'без единицы'];
 const prov = require('../server/proverka');
 const { nuzhno } = require('../server/zashita');
 
@@ -16,13 +17,21 @@ function router() {
           where = `r.patient_id = $${params.length} AND r.status = 'released'`;
         } else if (req.user.role === 'doctor') {
           params.push(req.user.id);
-          where = `vidit_meddannye($${params.length}, r.patient_id)`;
+          where = `EXISTS (
+            SELECT 1 FROM staff s WHERE s.user_id = $${params.length}
+              AND (EXISTS (SELECT 1 FROM appointments a WHERE a.patient_id = r.patient_id AND a.staff_id = s.id)
+                OR EXISTS (SELECT 1 FROM orders o WHERE o.patient_id = r.patient_id AND o.doctor_staff_id = s.id))
+          )`;
         } else if (req.user.role === 'nurse') {
           where = 'TRUE';
         } else if (req.user.role === 'registrar') {
           throw sayt(403, 'NET_PRAV', 'Регистратор не открывает лабораторные значения');
         } else {
           throw sayt(403, 'NET_PRAV', 'Нет доступа к результатам');
+        }
+        if (req.query.q) {
+          params.push(`%${String(req.query.q).trim()}%`);
+          where += ` AND (p.full_name ILIKE $${params.length} OR st.name ILIKE $${params.length})`;
         }
         const q = await c.query(
           `SELECT r.id, r.order_id, r.patient_id, r.value_num, r.value_text, r.unit, r.ref_low, r.ref_high,
@@ -53,11 +62,14 @@ function router() {
       } else if (String(b.value_text || '').trim().length < 1) {
         throw sayt(400, 'PROVERKA', 'Укажите числовое значение');
       }
+      const unit = String(b.unit || 'без единицы');
+      if (!EDINICY.includes(unit)) throw sayt(400, 'PROVERKA', 'Выберите единицу измерения из списка');
       const id = await vTranzakcii(req, async (c) => {
         const q = await c.query(
           `SELECT vnesti_rezultat($1, $2, $3, $4) AS id`,
           [req.user.id, Number(b.order_id), raw ? Number(raw) : null, b.value_text || '']
         );
+        await c.query(`UPDATE study_results SET unit = $2 WHERE id = $1`, [q.rows[0].id, unit === 'без единицы' ? null : unit]);
         return q.rows[0].id;
       });
       res.status(201).json({ id });

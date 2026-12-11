@@ -3,13 +3,15 @@ import { useKlinika } from '../obshchee/kontekst';
 import { api } from '../obshchee/api';
 import { Oshibka } from '../obshchee/komponenty';
 import { OKNA } from '../obshchee/bloki';
+import { pravoName } from '../obshchee/perevod';
 
 export function Roli() {
-  const { t, obnovit, soobshchit } = useKlinika();
+  const { t, yazyk, obnovit, soobshchit } = useKlinika();
   const [data, setData] = useState(null);
   const [role, setRole] = useState('');
   const [codes, setCodes] = useState([]);
   const [err, setErr] = useState('');
+  const [str, setStr] = useState(0);
   useEffect(() => {
     api('/api/roli').then((d) => {
       setData(d);
@@ -30,7 +32,7 @@ export function Roli() {
     const d = await api('/api/roli');
     setData(d);
     await obnovit();
-    soobshchit('Право сохранено. Раздел окна скрыт, кнопка исчезает, только если в окне не осталось доступных прав');
+    soobshchit(t('rightsSaved'));
   }
   async function toggle(code) {
     const next = codes.includes(code) ? codes.filter((c) => c !== code) : [...codes, code];
@@ -47,32 +49,37 @@ export function Roli() {
       await sohranit(codes);
     } catch (e) { setErr(e.message); }
   }
-  if (!data) return <Oshibka text={err || 'Загрузка'} />;
+  if (!data) return <Oshibka text={err || t('loading')} />;
   return (
     <div>
       <h1>{t('roles')}</h1>
       <Oshibka text={err} />
       <div className="ryad">
-        {data.roles.map((r) => <button key={r.id} className={String(r.id) === role ? 'knopka knopka-mal' : 'knopka-tihaya knopka-mal'} type="button" onClick={() => vybrat(r.id)}>{r.name}</button>)}
+        {data.roles.map((r) => <button key={r.id} className={String(r.id) === role ? 'knopka knopka-mal' : 'knopka-tihaya knopka-mal'} type="button" onClick={() => vybrat(r.id)}>{t(`role_${r.code}`)}</button>)}
       </div>
       <div className="panel prava">
-        <p className="tihiy">Галочка скрывает раздел внутри окна. Кнопка этого окна пропадает, только если сняты все его права.</p>
-        {OKNA.map((okno) => (
+        <p className="tihiy">{t('rightsHint')}</p>
+        {OKNA.slice(str * 4, str * 4 + 4).map((okno) => (
           <div key={okno.path}>
-            <h2>{okno.name}</h2>
+            <h2>{t(okno.nameKey)}</h2>
             {okno.codes.map((code) => {
               const p = data.permissions.find((item) => item.code === code);
               if (!p) return null;
               return (
                 <label key={p.code}>
                   <input type="checkbox" checked={codes.includes(p.code)} onChange={() => toggle(p.code)} />
-                  <span>{p.name}</span>
+                  <span>{pravoName(yazyk, p.code, p.name)}</span>
                 </label>
               );
             })}
           </div>
         ))}
-        <button className="knopka" data-save type="button" onClick={save}>Сохранить матрицу</button>
+        <div className="ryad">
+          <button className="knopka-tihaya knopka-mal" type="button" disabled={str === 0} onClick={() => setStr(str - 1)}>Назад</button>
+          <span>{str + 1} / {Math.ceil(OKNA.length / 4)}</span>
+          <button className="knopka-tihaya knopka-mal" type="button" disabled={(str + 1) * 4 >= OKNA.length} onClick={() => setStr(str + 1)}>Дальше</button>
+        </div>
+        <button className="knopka" data-save type="button" onClick={save}>{t('saveMatrix')}</button>
       </div>
     </div>
   );

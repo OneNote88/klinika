@@ -17,7 +17,8 @@ export function Nastroyki() {
     const osh = proverka.nastroiki(form);
     if (osh) { setErr(osh); return; }
     try {
-      await api('/api/nastroyki', { method: 'PATCH', body: { ...form, page_size: Number(form.page_size) } });
+      const { page_size, ...bezRazmera } = form;
+      await api('/api/nastroyki', { method: 'PATCH', body: bezRazmera });
       primenitYazyk(form.language);
       await obnovit();
       document.documentElement.dataset.tema = form.theme;
@@ -42,7 +43,7 @@ export function Nastroyki() {
       </Pole>
       <Pole label={t('dateFormat')}>
         <select value={form.date_format} onChange={(e) => setForm({ ...form, date_format: e.target.value })}>
-          <option value="dd.MM.yyyy">ДД.ММ.ГГГГ</option>
+          <option value="dd.MM.yyyy">{t('dateRu')}</option>
           <option value="yyyy-MM-dd">YYYY-MM-DD</option>
         </select>
       </Pole>
@@ -50,13 +51,6 @@ export function Nastroyki() {
         <select value={form.number_format} onChange={(e) => setForm({ ...form, number_format: e.target.value })}>
           <option value="ru">1 200 ₽</option>
           <option value="en">RUB 1,200</option>
-        </select>
-      </Pole>
-      <Pole label={t('pageSize')}>
-        <select value={form.page_size} onChange={(e) => setForm({ ...form, page_size: Number(e.target.value) })}>
-          <option value={10}>10</option>
-          <option value={20}>20</option>
-          <option value={50}>50</option>
         </select>
       </Pole>
       <button className="knopka" data-save type="submit">{t('save')}</button>

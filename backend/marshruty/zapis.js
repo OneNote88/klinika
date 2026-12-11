@@ -31,6 +31,10 @@ function router() {
           params.push(req.query.data);
           where.push(`sl.slot_date = $${params.length}`);
         }
+        if (req.query.q) {
+          params.push(`%${String(req.query.q).trim()}%`);
+          where.push(`(p.full_name ILIKE $${params.length} OR s.full_name ILIKE $${params.length})`);
+        }
         const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
         const total = await c.query(
           `SELECT count(*)::int AS n

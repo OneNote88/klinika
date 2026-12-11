@@ -27,6 +27,10 @@ function router() {
           params.push(req.query.status);
           where += ` AND o.status = $${params.length}`;
         }
+        if (req.query.q) {
+          params.push(`%${String(req.query.q).trim()}%`);
+          where += ` AND (p.full_name ILIKE $${params.length} OR o.title ILIKE $${params.length})`;
+        }
         const q = await c.query(
           `SELECT o.id, o.patient_id, o.status, o.order_kind, o.title, o.dosage, o.period_text, o.fail_reason,
                   o.study_id, o.appointment_id, p.full_name AS pacient, s.full_name AS vrach, st.name AS issledovanie
@@ -45,8 +49,30 @@ function router() {
     } catch (e) { next(e); }
   });
 
+  r.get('/spravka', nuzhno('orders.create'), async (req, res, next) => {
+    try {
+      const data = await vTranzakcii(req, async (c) => {
+        const zapisi = await c.query(
+          `SELECT a.id, p.full_name AS pacient, s.full_name AS vrach,
+                  sl.slot_date, to_char(sl.starts_at, 'HH24:MI') AS starts_at, a.status
+           FROM appointments a
+           JOIN patients p ON p.id = a.patient_id
+           JOIN staff s ON s.id = a.staff_id
+           LEFT JOIN schedule_slots sl ON sl.id = a.slot_id
+           WHERE a.status NOT IN ('cancelled', 'noshow', 'rescheduled')
+           ORDER BY sl.slot_date DESC NULLS LAST, a.id DESC
+           LIMIT 100`
+        );
+        const studies = await c.query(`SELECT id, name, unit FROM studies ORDER BY name`);
+        return { zapisi: zapisi.rows, studies: studies.rows };
+      });
+      res.json(data);
+    } catch (e) { next(e); }
+  });
+
   r.post('/', nuzhno('orders.create'), async (req, res, next) => {
     try {
+      if (req.user.role !== 'doctor') throw sayt(403, 'NET_PRAV', 'Назначение создаёт врач');
       const b = req.body || {};
       const kinds = ['lab', 'diag', 'procedure', 'treatment', 'consult', 'repeat'];
       prov.trebovat(prov.celoe(b.appointment_id, 'пациент на приёме'));

@@ -4,34 +4,79 @@ import { api } from '../obshchee/api';
 import { Oshibka, Pole, Telefon } from '../obshchee/komponenty';
 import { proverka } from '../obshchee/proverka';
 
+const PUSTO = { login: '', password: 'Klinika2026', full_name: '', role: 'registrar', phone: '', department_id: '' };
+
 export function Polzovateli() {
   const { t } = useKlinika();
   const [rows, setRows] = useState([]);
+  const [itogo, setItogo] = useState({ rabochie: 0, zablokirovannye: 0, vsego: 0, v_seti: 0 });
   const [err, setErr] = useState('');
-  const [form, setForm] = useState({ login: '', password: 'Klinika2026', full_name: '', role: 'registrar', phone: '' });
-  function zagruzit() { api('/api/polzovateli').then(setRows).catch((e) => setErr(e.message)); }
-  useEffect(() => { zagruzit(); }, []);
+  const [q, setQ] = useState('');
+  const [filtr, setFiltr] = useState('all');
+  const [reason, setReason] = useState('');
+  const [otdely, setOtdely] = useState([]);
+  const [form, setForm] = useState(PUSTO);
+  function zagruzit(text = q) {
+    api(`/api/polzovateli?q=${encodeURIComponent(text)}`).then((d) => {
+      setRows(d.rows || []);
+      setItogo(d.itogo || { rabochie: 0, zablokirovannye: 0, vsego: 0, v_seti: 0 });
+    }).catch((e) => setErr(e.message));
+  }
+  useEffect(() => {
+    zagruzit('');
+    const timer = setInterval(() => zagruzit(), 15000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    api('/api/struktura/otdeleniya').then(setOtdely).catch(() => {});
+  }, []);
   async function sozdat(e) {
     e.preventDefault();
     const osh = proverka.polzovatel(form);
     if (osh) { setErr(osh); return; }
-    try { setErr(''); await api('/api/polzovateli', { method: 'POST', body: form }); zagruzit(); }
+    if ((form.role === 'doctor' || form.role === 'nurse') && !form.department_id) {
+      setErr('Для врача и медсестры выберите отделение');
+      return;
+    }
+    try { setErr(''); await api('/api/polzovateli', { method: 'POST', body: form }); setForm(PUSTO); zagruzit(); }
     catch (ex) { setErr(ex.message); }
   }
-  async function status(id, status) {
-    try { await api(`/api/polzovateli/${id}`, { method: 'PATCH', body: { status } }); zagruzit(); }
+  async function status(id, next) {
+    if (next === 'blocked' && reason.trim().length < 3) {
+      setErr('Укажите причину блокировки');
+      return;
+    }
+    try { await api(`/api/polzovateli/${id}`, { method: 'PATCH', body: { status: next, reason } }); setErr(''); zagruzit(); }
     catch (ex) { setErr(ex.message); }
   }
+  const rabochie = itogo.rabochie;
+  const blok = itogo.zablokirovannye;
+  const nuzhenOtdel = form.role === 'doctor' || form.role === 'nurse';
+  const vidno = rows.filter((u) => filtr === 'all' || u.status === filtr);
   return (
     <div>
       <h1>{t('users')}</h1>
+      <p className="tihiy">Всего: {itogo.vsego}. Рабочих: {rabochie}. Заблокированных: {blok}. В сети: {itogo.v_seti}. Личные данные не показываются, вместо них хэш. Идентификатор — логин.</p>
       <Oshibka text={err} />
+      <div className="ryad">
+        <input data-filtr placeholder="Поиск по логину или роли" value={q} onChange={(e) => { setQ(e.target.value); zagruzit(e.target.value); }} />
+        <select value={filtr} onChange={(e) => setFiltr(e.target.value)}>
+          <option value="all">Все</option>
+          <option value="active">Рабочие</option>
+          <option value="blocked">Заблокированные</option>
+        </select>
+        <input placeholder="Причина блокировки" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} />
+      </div>
       <table className="tablitsa">
-        <thead><tr><th>Логин</th><th>Имя</th><th>Роль</th><th>Статус</th><th></th></tr></thead>
+        <thead><tr><th>Логин</th><th>Хэш личных данных</th><th>Роль</th><th>Статус</th><th>Причина</th><th></th></tr></thead>
         <tbody>
-          {rows.map((u) => (
+          {vidno.map((u) => (
             <tr key={u.id}>
-              <td data-label="Логин">{u.login}</td><td data-label="Имя">{u.full_name}</td><td data-label="Роль">{u.role_name}</td><td data-label="Статус">{u.status}</td>
+              <td data-label="Логин">{u.login}</td>
+              <td data-label="Хэш">{u.lichnoe_hash}</td>
+              <td data-label="Роль">{u.role_name}</td>
+              <td data-label="Статус">{u.status === 'active' ? 'работает' : 'заблокирован'}</td>
+              <td data-label="Причина">{u.block_reason || '—'}</td>
               <td className="yacheyka-knopka">{u.role === 'patient'
                 ? <span className="tihiy">Не изменяется</span>
                 : (u.status === 'active'
@@ -52,8 +97,18 @@ export function Polzovateli() {
           <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
             <option value="registrar">Регистратор</option>
             <option value="admin">Администратор</option>
+            <option value="doctor">Врач</option>
+            <option value="nurse">Медицинская сестра</option>
           </select>
         </Pole>
+        {nuzhenOtdel && (
+          <Pole label="Отделение">
+            <select value={form.department_id} onChange={(e) => setForm({ ...form, department_id: e.target.value })} required>
+              <option value="">Выберите</option>
+              {otdely.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </Pole>
+        )}
         <button className="knopka" data-save type="submit">Создать</button>
       </form>
     </div>

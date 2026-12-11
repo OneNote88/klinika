@@ -27,6 +27,7 @@ import { Roli } from '../upravlenie/roli';
 import { Struktura } from '../upravlenie/struktura';
 import { Audit } from '../upravlenie/audit';
 import { Rezervnaya } from '../upravlenie/rezervnaya';
+import { Sostoyanie } from '../upravlenie/sostoyanie';
 import { Import } from '../upravlenie/import';
 import { Eksport } from '../upravlenie/eksport';
 import { Spravochniki } from '../upravlenie/spravochniki';
@@ -86,6 +87,7 @@ export function Marshrut() {
           <Route path="struktura" element={<Razdel path="/struktura"><Struktura /></Razdel>} />
           <Route path="audit" element={<Razdel path="/audit"><Audit /></Razdel>} />
           <Route path="rezervnaya" element={<Razdel path="/rezervnaya"><Rezervnaya /></Razdel>} />
+          <Route path="sostoyanie" element={<Razdel path="/sostoyanie"><Sostoyanie /></Razdel>} />
           <Route path="import" element={<Razdel path="/import"><Import /></Razdel>} />
           <Route path="eksport" element={<Razdel path="/eksport"><Eksport /></Razdel>} />
           <Route path="spravochniki" element={<Razdel path="/spravochniki"><Spravochniki /></Razdel>} />

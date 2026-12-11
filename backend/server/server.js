@@ -18,6 +18,7 @@ const polzovateli = require('../marshruty/polzovateli');
 const importCsv = require('../marshruty/import');
 const eksport = require('../marshruty/eksport');
 const rezervnaya = require('../marshruty/rezervnaya');
+const { zapuskEzhednevno } = rezervnaya;
 const spravochniki = require('../marshruty/spravochniki');
 const { spec } = require('../marshruty/openapi');
 
@@ -88,6 +89,7 @@ zhdatBazu()
     const port = Number(process.env.PORT || 4000);
     app.listen(port, '0.0.0.0', () => {
       console.log(`API слушает http://localhost:${port}`);
+      zapuskEzhednevno();
     });
   })
   .catch((e) => {

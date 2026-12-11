@@ -17,13 +17,13 @@ export function Publichnaya() {
     <div className="obolochka">
       <div className="verhnyaya">
         <div className="ramka">
-          <span>ул. Нагорная, д. 17, корп. 6</span>
+          <span>{t('addressLine')}</span>
           <a href="tel:+74950237038">+7 (495) 023-70-38</a>
         </div>
       </div>
       <header className="shapka">
         <div className="ramka">
-          <Link to="/" className="logo" onClick={() => setMenu(false)}>Юсуповская больница</Link>
+          <Link to="/" className="logo" onClick={() => setMenu(false)}>{t('clinicName')}</Link>
           <nav className={menu ? 'menyu otkryto' : 'menyu'}>
           {PUNKTY.map(([to, key]) => (
             <NavLink key={to} to={to} onClick={() => setMenu(false)}>{t(key)}</NavLink>
@@ -43,18 +43,18 @@ export function Publichnaya() {
       <footer className="podval">
         <div className="ramka">
           <div>
-            <strong>Юсуповская больница</strong>
+            <strong>{t('clinicName')}</strong>
             <p>{t('footerNote')}</p>
           </div>
           <div>
-            <div>г. Москва, ул. Нагорная, д. 17, корп. 6</div>
-            <div>м. Нагорная</div>
+            <div>{t('addressCity')}</div>
+            <div>{t('metroStop')}</div>
             <div><a href="tel:+74950237038">+7 (495) 023-70-38</a></div>
             <div><a href="mailto:vip@yusupovs.com">vip@yusupovs.com</a></div>
           </div>
           <div>
             <div><Link to="/brendbuk">{t('brand')}</Link></div>
-            <div><a href="/api/openapi.json">Спецификация API</a></div>
+            <div><a href="/api/openapi.json">{t('apiSpec')}</a></div>
           </div>
         </div>
       </footer>

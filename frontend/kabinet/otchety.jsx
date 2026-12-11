@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../obshchee/api';
-import { statusName } from '../obshchee/perevod';
+import { statusName, katalog } from '../obshchee/perevod';
 import { data, dengi } from '../obshchee/format';
 import { useKlinika } from '../obshchee/kontekst';
 import { Oshibka, Pole } from '../obshchee/komponenty';
@@ -14,7 +14,8 @@ function chislo(value) {
 }
 
 function Polosy({ rows, podpis, znachenie, tekstChisla }) {
-  if (!rows.length) return <p className="tihiy">Нет данных за выбранный период.</p>;
+  const { t } = useKlinika();
+  if (!rows.length) return <p className="tihiy">{t('noDataPeriod')}</p>;
   const max = Math.max(...rows.map((row) => chislo(znachenie(row))), 1);
   return (
     <div className="polosy">
@@ -75,29 +76,29 @@ export function Otchety() {
   if (!user) return null;
   const period = from || to
     ? `${from ? data(from, fmt) : '…'} — ${to ? data(to, fmt) : '…'}`
-    : 'все даты';
+    : t('allDates');
   const familiya = (row) => row.full_name.split(' ')[0];
 
   return (
     <div>
       <h1>{t('reports')}</h1>
       <p className="podskazka-vygruzki">
-        Цифра справа от полосы — это значение отчёта. Кнопка Excel сохраняет книгу .xlsx, кнопка CSV — ту же таблицу текстовым файлом.
+        {t('reportHint')}
       </p>
       {estPravo(user, 'reports.finance') && <div className="ryad">
-        <Pole label="Период с">
+        <Pole label={t('periodFrom')}>
           <input data-filtr type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
         </Pole>
-        <Pole label="Период по">
+        <Pole label={t('periodTo')}>
           <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         </Pole>
       </div>}
-      {estPravo(user, 'reports.finance') && <p className="tihiy">Сейчас в доходах: {period}. Загрузка врачей и очередь считаются по всем записям.</p>}
+      {estPravo(user, 'reports.finance') && <p className="tihiy">{t('incomeNow')}: {period}.</p>}
       <Oshibka text={err} />
       <div className="grafiki">
         {estPravo(user, 'reports.medical') && <article className="panel">
           <h2>{t('doctorLoad')}</h2>
-          <p className="tihiy">Число приёмов, без отменённых и перенесённых.</p>
+          <p className="tihiy">{t('loadNote')}</p>
           <Polosy
             rows={zagruzka}
             podpis={familiya}
@@ -105,28 +106,28 @@ export function Otchety() {
             tekstChisla={(row) => String(chislo(row.priemy))}
           />
           <table className="tablitsa">
-            <thead><tr><th>Врач</th><th>Приёмы</th><th>Свободные окна</th><th>Отмены</th><th>Неявки</th></tr></thead>
+            <thead><tr><th>{t('doctor')}</th><th>{t('visits')}</th><th>{t('freeSlots')}</th><th>{t('cancels')}</th><th>{t('noShows')}</th></tr></thead>
             <tbody>
               {zagruzka.map((row) => (
                 <tr key={row.staff_id}>
-                  <td data-label="Врач">{row.full_name}</td>
-                  <td data-label="Приёмы">{chislo(row.priemy)}</td>
-                  <td data-label="Свободные окна">{chislo(row.svobodno)}</td>
-                  <td data-label="Отмены">{chislo(row.otmeny)}</td>
-                  <td data-label="Неявки">{chislo(row.neyavki)}</td>
+                  <td data-label={t('doctor')}>{row.full_name}</td>
+                  <td data-label={t('visits')}>{chislo(row.priemy)}</td>
+                  <td data-label={t('freeSlots')}>{chislo(row.svobodno)}</td>
+                  <td data-label={t('cancels')}>{chislo(row.otmeny)}</td>
+                  <td data-label={t('noShows')}>{chislo(row.neyavki)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <KnopkiEksporta
             imya="zagruzka-vrachey"
-            zagolovki={['Врач', 'Приёмы', 'Свободные окна', 'Отмены', 'Неявки']}
+            zagolovki={[t('doctor'), t('visits'), t('freeSlots'), t('cancels'), t('noShows')]}
             stroki={zagruzka.map((row) => [row.full_name, chislo(row.priemy), chislo(row.svobodno), chislo(row.otmeny), chislo(row.neyavki)])}
           />
         </article>}
         {estPravo(user, 'reports.queue') && <article className="panel">
           <h2>{t('queueTitle')}</h2>
-          <p className="tihiy">Сколько записей сейчас в каждом статусе. Всего: {ochered.reduce((sum, row) => sum + chislo(row.kolichestvo), 0)}.</p>
+          <p className="tihiy">{t('queueNote')}: {ochered.reduce((sum, row) => sum + chislo(row.kolichestvo), 0)}.</p>
           <Polosy
             rows={ochered}
             podpis={(row) => statusName(yazyk, row.status)}
@@ -135,28 +136,28 @@ export function Otchety() {
           />
           <KnopkiEksporta
             imya="ochered"
-            zagolovki={['Статус', 'Количество записей']}
+            zagolovki={[t('statusWord'), t('count')]}
             stroki={ochered.map((row) => [statusName(yazyk, row.status), chislo(row.kolichestvo)])}
           />
         </article>}
         {estPravo(user, 'reports.finance') && dohody && (
           <article className="panel">
             <h2>{t('incomeTitle')}</h2>
-            <p className="tihiy">Период: {period}. Оплаты минус возвраты.</p>
+            <p className="tihiy">{t('periodWord')}: {period}. {t('incomeNote')}</p>
             <Polosy
               rows={dohody.dni}
               podpis={(row) => data(row.den, fmt)}
               znachenie={(row) => row.summa}
               tekstChisla={(row) => dengi(row.summa, money)}
             />
-            <h3>По отделениям</h3>
+            <h3>{t('byDepartment')}</h3>
             <table className="tablitsa">
-              <thead><tr><th>Отделение</th><th>Начислено</th></tr></thead>
-              <tbody>{dohody.otdeleniya.map((row) => <tr key={row.otdelenie}><td data-label="Отделение">{row.otdelenie}</td><td data-label="Начислено">{dengi(row.nachisleno, money)}</td></tr>)}</tbody>
+              <thead><tr><th>{t('department')}</th><th>{t('accrued')}</th></tr></thead>
+              <tbody>{dohody.otdeleniya.map((row) => <tr key={row.otdelenie}><td data-label={t('department')}>{katalog(yazyk, row.otdelenie)}</td><td data-label={t('accrued')}>{dengi(row.nachisleno, money)}</td></tr>)}</tbody>
             </table>
             <KnopkiEksporta
               imya="dohody"
-              zagolovki={['Дата', 'Сумма, руб.', 'Отделение', 'Начислено, руб.']}
+              zagolovki={[t('date'), t('price'), t('department'), t('accrued')]}
               stroki={[
                 ...dohody.dni.map((row) => [data(row.den, fmt), chislo(row.summa), '', '']),
                 ...dohody.otdeleniya.map((row) => ['', '', row.otdelenie, chislo(row.nachisleno)]),
@@ -169,10 +170,10 @@ export function Otchety() {
             <h2>{t('quality')}</h2>
             <Polosy
               rows={[
-                { name: 'Отмены', n: kachestvo.otmeny },
-                { name: 'Неявки', n: kachestvo.neyavki },
-                { name: 'Исправленные записи', n: kachestvo.ispravleniya },
-                { name: 'Повторные визиты', n: kachestvo.povtornye },
+                { name: t('cancels'), n: kachestvo.otmeny },
+                { name: t('noShows'), n: kachestvo.neyavki },
+                { name: t('correctedNotes'), n: kachestvo.ispravleniya },
+                { name: t('repeatVisits'), n: kachestvo.povtornye },
               ]}
               podpis={(row) => row.name}
               znachenie={(row) => row.n}
@@ -180,12 +181,12 @@ export function Otchety() {
             />
             <KnopkiEksporta
               imya="kachestvo"
-              zagolovki={['Показатель', 'Количество']}
+              zagolovki={[t('indicator'), t('count')]}
               stroki={[
-                ['Отмены', chislo(kachestvo.otmeny)],
-                ['Неявки', chislo(kachestvo.neyavki)],
-                ['Исправленные записи', chislo(kachestvo.ispravleniya)],
-                ['Повторные визиты', chislo(kachestvo.povtornye)],
+                [t('cancels'), chislo(kachestvo.otmeny)],
+                [t('noShows'), chislo(kachestvo.neyavki)],
+                [t('correctedNotes'), chislo(kachestvo.ispravleniya)],
+                [t('repeatVisits'), chislo(kachestvo.povtornye)],
               ]}
             />
           </article>

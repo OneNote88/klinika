@@ -62,16 +62,26 @@ function router() {
         throw sayt(400, 'PROVERKA', 'Дата окончания не может быть раньше даты начала');
       }
       const rows = await vTranzakcii(req, async (c) => (await c.query(
-        `SELECT a.id, a.happened_at, a.action, a.object_type, a.object_id, a.old_value, a.new_value, a.ip, a.correlation_id,
-                u.login
+        `SELECT a.id, a.happened_at, a.action, a.outcome, a.object_type, a.object_id,
+                a.old_value - 'full_name' - 'phone' - 'email' - 'address' - 'password_hash' - 'passport_enc' - 'passport_last4' - 'policy_number' AS old_value,
+                a.new_value - 'full_name' - 'phone' - 'email' - 'address' - 'password_hash' - 'passport_enc' - 'passport_last4' - 'policy_number' AS new_value,
+                a.ip, a.correlation_id, u.login
          FROM audit_log a
          LEFT JOIN users u ON u.id = a.user_id
          WHERE ($1::text IS NULL OR a.object_type = $1)
            AND ($2::timestamptz IS NULL OR a.happened_at >= $2)
            AND ($3::timestamptz IS NULL OR a.happened_at < ($3::date + 1))
+           AND ($4::text IS NULL OR a.outcome = $4)
+           AND ($5::text IS NULL OR u.login ILIKE $5)
          ORDER BY a.id DESC
          LIMIT 100`,
-        [object || null, req.query.from || null, req.query.to || null]
+        [
+          object || null,
+          req.query.from || null,
+          req.query.to || null,
+          req.query.outcome === 'denied' || req.query.outcome === 'allowed' ? req.query.outcome : null,
+          req.query.user ? `%${String(req.query.user).trim()}%` : null,
+        ]
       )).rows);
       res.json(rows);
     } catch (e) { next(e); }

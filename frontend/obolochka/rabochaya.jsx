@@ -39,7 +39,7 @@ export function Rabochaya() {
           <div className="bok-imya">{user.full_name}</div>
           {SNACHALA.map(([to, key]) => <NavLink key={to} to={to}>{t(key)}</NavLink>)}
           {blokiPolzovatelya(user).map((blok) => (
-            <NavLink key={blok.code} to={blok.path}>{blok.name}</NavLink>
+            <NavLink key={blok.code} to={blok.path}>{t(blok.nameKey)}</NavLink>
           ))}
           {POSLE.map(([to, key]) => <NavLink key={to} to={to}>{t(key)}</NavLink>)}
           <button className="link menyu-klavishi" type="button" onClick={() => { setMenu(false); window.dispatchEvent(new Event('klinika-klavishi')); }}>{t('keysButton')}</button>

@@ -3,21 +3,20 @@ export function Oklinike() {
   const { t } = useKlinika();
   return (
     <div className="ramka sekciya">
-      <p className="nadpis">О клинике</p>
-      <h1>{t('aboutTitle')}</h1>
+      <h1>{t('about')}</h1>
       <div className="setka-2">
         <article className="panel">
-          <p>Система ведёт пациента от обращения до документа и оплаты: регистратура, врач, медицинская сестра, личный кабинет. Медицинские записи подписываются версиями, критический результат не уходит пациенту без комментария врача.</p>
-          <p>Администратор базы отвечает за учётные записи, отделения и резервные копии. Он не правит диагнозы и заключения.</p>
+          <p>{t('aboutP1')}</p>
+          <p>{t('aboutP2')}</p>
         </article>
         <article className="panel">
           <h2>{t('fiveRoles')}</h2>
           <ul>
-            <li>Администратор БД</li>
-            <li>Регистратор</li>
-            <li>Врач</li>
-            <li>Медицинская сестра</li>
-            <li>Пациент</li>
+            <li>{t('role_admin')}</li>
+            <li>{t('role_registrar')}</li>
+            <li>{t('role_doctor')}</li>
+            <li>{t('role_nurse')}</li>
+            <li>{t('role_patient')}</li>
           </ul>
         </article>
       </div>

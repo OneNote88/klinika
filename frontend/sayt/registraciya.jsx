@@ -28,18 +28,18 @@ export function Registraciya() {
       <h1>{t('register')}</h1>
       <form className="panel" onSubmit={submit}>
         <Oshibka text={err} />
-        <Pole label="ФИО"><input value={form.full_name} maxLength={120} onChange={set('full_name')} required /></Pole>
-        <Pole label="Дата рождения"><input type="date" value={form.birth_date} onChange={set('birth_date')} required /></Pole>
-        <Pole label="Пол">
-          <select value={form.sex} onChange={set('sex')}><option value="m">Мужской</option><option value="f">Женский</option></select>
+        <Pole label={t('fullName')}><input value={form.full_name} maxLength={120} onChange={set('full_name')} required /></Pole>
+        <Pole label={t('birthDate')}><input type="date" value={form.birth_date} onChange={set('birth_date')} required /></Pole>
+        <Pole label={t('sex')}>
+          <select value={form.sex} onChange={set('sex')}><option value="m">{t('male')}</option><option value="f">{t('female')}</option></select>
         </Pole>
-        <Pole label="Телефон"><Telefon value={form.phone} onChange={(phone) => setForm({ ...form, phone })} /></Pole>
-        <Pole label="Почта"><input value={form.email} maxLength={120} onChange={set('email')} /></Pole>
-        <Pole label="Адрес"><input value={form.address} maxLength={300} onChange={set('address')} /></Pole>
-        <Pole label="Логин"><input value={form.login} maxLength={40} onChange={set('login')} required /></Pole>
-        <Pole label="Пароль"><input type="password" value={form.password} maxLength={72} onChange={set('password')} required /></Pole>
-        <label className="pole"><span><input type="checkbox" checked={form.consent} onChange={set('consent')} required /> Согласие на обработку персональных данных</span></label>
-        <button className="knopka" data-save type="submit">Создать кабинет</button>
+        <Pole label={t('phone')}><Telefon value={form.phone} onChange={(phone) => setForm({ ...form, phone })} /></Pole>
+        <Pole label={t('mail')}><input value={form.email} maxLength={120} onChange={set('email')} /></Pole>
+        <Pole label={t('address')}><input value={form.address} maxLength={300} onChange={set('address')} /></Pole>
+        <Pole label={t('loginField')}><input value={form.login} maxLength={40} onChange={set('login')} required /></Pole>
+        <Pole label={t('password')}><input type="password" value={form.password} maxLength={72} onChange={set('password')} required /></Pole>
+        <label className="pole"><span><input type="checkbox" checked={form.consent} onChange={set('consent')} required /> {t('consent')}</span></label>
+        <button className="knopka" data-save type="submit">{t('createAccount')}</button>
       </form>
     </div>
   );

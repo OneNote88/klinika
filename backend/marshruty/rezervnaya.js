@@ -196,6 +196,82 @@ function router() {
     } catch (e) { next(e); }
   });
 
+  r.get('/csv', nuzhno('backup.manage'), async (req, res, next) => {
+    try {
+      await tablitsaKopij();
+      const name = path.basename(String(req.query.file || ''));
+      if (!IMYA.test(name)) throw sayt(404, 'NET_KOPII', 'Копия не найдена');
+      const found = await pool.query(`SELECT telo FROM rezervnye_kopii WHERE imya = $1`, [name]);
+      if (!found.rows[0]) throw sayt(404, 'NET_KOPII', 'Копия не найдена');
+      const dump = found.rows[0].telo;
+      const lines = ['tablitsa;id;stroka'];
+      for (const [table, rows] of Object.entries(dump.tables || {})) {
+        for (const row of rows) {
+          const json = JSON.stringify(row).replaceAll('"', '""');
+          lines.push(`${table};${row.id ?? ''};"${json}"`);
+        }
+      }
+      res.set('Content-Type', 'text/csv; charset=utf-8');
+      res.set('Content-Disposition', `attachment; filename="${name.replace(/\.json$/, '')}.csv"`);
+      res.send(`\uFEFF${lines.join('\n')}`);
+    } catch (e) { next(e); }
+  });
+
+  r.delete('/', nuzhno('backup.manage'), async (req, res, next) => {
+    try {
+      const name = path.basename(String(req.body.file || ''));
+      if (!IMYA.test(name)) throw sayt(404, 'NET_KOPII', 'Копия не найдена');
+      const q = await pool.query(`DELETE FROM rezervnye_kopii WHERE imya = $1`, [name]);
+      if (!q.rowCount) throw sayt(404, 'NET_KOPII', 'Копия не найдена');
+      res.json({ ok: true });
+    } catch (e) { next(e); }
+  });
+
+  r.get('/vygruzka', nuzhno('backup.manage'), async (req, res, next) => {
+    try {
+      const nabor = String(req.query.nabor || '');
+      const karty = {
+        polzovateli: `SELECT u.login, r.name AS rol, u.status FROM users u JOIN roles r ON r.id = u.role_id ORDER BY u.login`,
+        zapisi: `SELECT a.id, a.status, sl.slot_date, to_char(sl.starts_at, 'HH24:MI') AS vremya
+                 FROM appointments a LEFT JOIN schedule_slots sl ON sl.id = a.slot_id ORDER BY a.id`,
+        scheta: `SELECT id, status, discount, created_at FROM invoices ORDER BY id`,
+      };
+      if (!karty[nabor]) throw sayt(400, 'NABOR', 'Набор: polzovateli, zapisi или scheta');
+      const q = await pool.query(karty[nabor]);
+      const keys = q.rows[0] ? Object.keys(q.rows[0]) : ['pusto'];
+      const lines = [keys.join(';')];
+      for (const row of q.rows) lines.push(keys.map((k) => String(row[k] ?? '')).join(';'));
+      res.set('Content-Type', 'text/csv; charset=utf-8');
+      res.set('Content-Disposition', `attachment; filename="${nabor}.csv"`);
+      res.send(`\uFEFF${lines.join('\n')}`);
+    } catch (e) { next(e); }
+  });
+
+  r.get('/sostoyanie', nuzhno('backup.manage'), async (req, res, next) => {
+    try {
+      const q = await pool.query(`
+        SELECT
+          (SELECT count(*)::int FROM users) AS polzovateli,
+          (SELECT count(*)::int FROM users WHERE status = 'active') AS rabochie,
+          (SELECT count(*)::int FROM users WHERE status = 'blocked') AS zablokirovannye,
+          (SELECT count(*)::int FROM patients) AS pacienty,
+          (SELECT count(*)::int FROM appointments) AS zapisi,
+          (SELECT count(*)::int FROM invoices) AS scheta,
+          (SELECT count(*)::int FROM rezervnye_kopii) AS kopii,
+          (SELECT count(DISTINCT user_id)::int FROM sessions WHERE expires_at > now()) AS v_seti
+      `);
+      const online = await pool.query(
+        `SELECT DISTINCT u.login, r.name AS rol
+         FROM sessions s
+         JOIN users u ON u.id = s.user_id
+         JOIN roles r ON r.id = u.role_id
+         WHERE s.expires_at > now() AND u.status = 'active'
+         ORDER BY u.login`
+      );
+      res.json({ ...q.rows[0], online: online.rows });
+    } catch (e) { next(e); }
+  });
+
   r.post('/proverit', nuzhno('backup.manage'), async (req, res, next) => {
     try {
       const itog = await vTranzakcii(req, async (c) => {
@@ -231,4 +307,33 @@ function router() {
   return r;
 }
 
-module.exports = { router, pool };
+async function snyatEzhednevnuyu(prinuditelno) {
+  const now = new Date();
+  if (!prinuditelno && now.getHours() < 12) return;
+  await tablitsaKopij();
+  const den = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const est = await pool.query(`SELECT 1 FROM rezervnye_kopii WHERE imya LIKE $1 LIMIT 1`, [`kopiya-${den}%`]);
+  if (est.rows[0]) return;
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    const dump = await snyat(client);
+    await client.query('commit');
+    const name = `kopiya-${den}T12-00-00-000Z.json`;
+    await pool.query(
+      `INSERT INTO rezervnye_kopii (imya, telo) VALUES ($1, $2::jsonb) ON CONFLICT (imya) DO NOTHING`,
+      [name, JSON.stringify(dump)]
+    );
+  } catch (e) {
+    try { await client.query('rollback'); } catch (_) { /* транзакция уже закрыта */ }
+  } finally {
+    client.release();
+  }
+}
+
+function zapuskEzhednevno() {
+  snyatEzhednevnuyu().catch(() => {});
+  setInterval(() => { snyatEzhednevnuyu().catch(() => {}); }, 15 * 60 * 1000);
+}
+
+module.exports = { router, pool, zapuskEzhednevno, snyatEzhednevnuyu };

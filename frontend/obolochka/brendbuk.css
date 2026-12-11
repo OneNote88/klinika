@@ -149,6 +149,9 @@ textarea { min-height: 90px; resize: vertical; }
 .tablitsa { width: 100%; border-collapse: collapse; }
 .tablitsa th, .tablitsa td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--liniya); vertical-align: top; }
 .tablitsa th { font-size: 13px; color: var(--tihiy); font-weight: 600; }
+.tablitsa tbody tr.mozhno { cursor: pointer; }
+.tablitsa tbody tr.mozhno:hover { background: #faf7f8; }
+.tablitsa tbody tr.vybrana { background: #f8eef0; box-shadow: inset 3px 0 0 var(--akcent); }
 .rabochiy { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
 .bok { border-right: 1px solid var(--liniya); padding: 16px 12px; background: var(--bumaga); }
 .bok a, .bok button.link {

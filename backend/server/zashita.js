@@ -66,6 +66,11 @@ function nuzhno(code) {
   return (req, res, next) => {
     if (!req.user) return res.status(401).json({ kod: 'NET_VHODA', soobshenie: 'Нужно войти в систему' });
     if (code && !req.user.permissions.includes(code)) {
+      pool.query(
+        `INSERT INTO audit_log (user_id, action, outcome, object_type, object_id, new_value, ip, correlation_id)
+         VALUES ($1, 'DENY', 'denied', 'permission', $2, $3::jsonb, $4, $5)`,
+        [req.user.id, code, JSON.stringify({ path: req.path }), (req.ip || '').slice(0, 80), req.correlation || null]
+      ).catch(() => {});
       return res.status(403).json({ kod: 'NET_PRAV', soobshenie: 'Недостаточно прав' });
     }
     next();

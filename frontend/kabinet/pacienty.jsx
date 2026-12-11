@@ -12,6 +12,7 @@ export function Pacienty() {
   const { user, soobshchit, t } = useKlinika();
   const [q, setQ] = useState('');
   const [sort, setSort] = useState('full_name');
+  const [pol, setPol] = useState('');
   const [page, setPage] = useState(1);
   const [dataRows, setData] = useState({ rows: [], total: 0, limit: 10 });
   const [form, setForm] = useState({ full_name: '', birth_date: '', sex: 'm', phone: '', email: '', address: '', consent: true });
@@ -32,7 +33,7 @@ export function Pacienty() {
     if (osh) { setErr(osh); return; }
     try {
       await api('/api/pacienty', { method: 'POST', body: form });
-      soobshchit('Пациент зарегистрирован');
+      soobshchit(t('patientSaved'));
       zagruzit(1);
     } catch (ex) { setErr(ex.message); }
   }
@@ -40,7 +41,7 @@ export function Pacienty() {
   async function filtr() {
     const filters = [...(user.settings.saved_filters || []), { name: q || 'пациенты', page: 'pacienty', query: { q, sort } }];
     await api('/api/nastroyki', { method: 'PATCH', body: { saved_filters: filters } });
-    soobshchit('Фильтр сохранён на сервере');
+    soobshchit(t('filterSaved'));
   }
 
   if (!user) return null;
@@ -55,45 +56,50 @@ export function Pacienty() {
       <Oshibka text={err} />
       {spisok && <>
       <div className="ryad">
-        <input data-filtr placeholder="Поиск" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select value={sort} onChange={(e) => setSort(e.target.value)}>
-          <option value="full_name">По имени</option>
-          <option value="birth_date">По дате рождения</option>
+        <input data-filtr placeholder={t('search')} value={q} onChange={(e) => setQ(e.target.value)} />
+        <select value={pol} onChange={(e) => setPol(e.target.value)}>
+          <option value="">Любой пол</option>
+          <option value="m">Мужской</option>
+          <option value="f">Женский</option>
         </select>
-        <button className="knopka-tihaya" type="button" onClick={filtr}>Сохранить фильтр</button>
+        <select value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option value="full_name">{t('byName')}</option>
+          <option value="birth_date">{t('byBirth')}</option>
+        </select>
+        <button className="knopka-tihaya" type="button" onClick={filtr}>{t('saveFilter')}</button>
       </div>
       {(Array.isArray(user.settings?.saved_filters) ? user.settings.saved_filters : []).filter((f) => f.page === 'pacienty').map((f) => (
         <button key={f.name} className="knopka-mal knopka-tihaya" type="button" onClick={() => { setQ(f.query.q || ''); setSort(f.query.sort || 'full_name'); }}>{f.name}</button>
       ))}
       <table className="tablitsa">
-        <thead><tr><th>ФИО</th><th>Рождение</th><th>Телефон</th><th>Паспорт</th></tr></thead>
+        <thead><tr><th>{t('fullName')}</th><th>{t('birth')}</th><th>{t('phone')}</th><th>{t('passport')}</th></tr></thead>
         <tbody>
-          {dataRows.rows.map((p) => (
+          {dataRows.rows.filter((p) => !pol || p.sex === pol).map((p) => (
             <tr key={p.id}>
-              <td data-label="ФИО"><Link to={`/pacienty/${p.id}`}>{p.full_name}</Link></td>
-              <td data-label="Рождение">{data(p.birth_date, fmt)}</td>
-              <td data-label="Телефон">{p.phone}</td>
-              <td data-label="Паспорт">{p.passport_mask || '—'}</td>
+              <td data-label={t('fullName')}><Link to={`/pacienty/${p.id}`}>{p.full_name}</Link></td>
+              <td data-label={t('birth')}>{data(p.birth_date, fmt)}</td>
+              <td data-label={t('phone')}>{p.phone}</td>
+              <td data-label={t('passport')}>{p.passport_mask || '—'}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <div className="ryad">
-        <button className="knopka-tihaya knopka-mal" type="button" disabled={page <= 1} onClick={() => { setPage(page - 1); zagruzit(page - 1); }}>Назад</button>
+        <button className="knopka-tihaya knopka-mal" type="button" disabled={page <= 1} onClick={() => { setPage(page - 1); zagruzit(page - 1); }}>{t('back')}</button>
         <span>{page} / {Math.max(1, Math.ceil(dataRows.total / dataRows.limit))}</span>
-        <button className="knopka-tihaya knopka-mal" type="button" disabled={page >= Math.max(1, Math.ceil(dataRows.total / dataRows.limit))} onClick={() => { setPage(page + 1); zagruzit(page + 1); }}>Дальше</button>
+        <button className="knopka-tihaya knopka-mal" type="button" disabled={page >= Math.max(1, Math.ceil(dataRows.total / dataRows.limit))} onClick={() => { setPage(page + 1); zagruzit(page + 1); }}>{t('next')}</button>
       </div>
       </>}
       {registraciya && (
         <form className="panel" onSubmit={sozdat} style={{ marginTop: 16 }}>
-          <h2>Новый пациент</h2>
-          <Pole label="ФИО"><input value={form.full_name} maxLength={120} onChange={(e) => setForm({ ...form, full_name: e.target.value })} required /></Pole>
-          <Pole label="Дата рождения"><input type="date" value={form.birth_date} onChange={(e) => setForm({ ...form, birth_date: e.target.value })} required /></Pole>
-          <Pole label="Пол"><select value={form.sex} onChange={(e) => setForm({ ...form, sex: e.target.value })}><option value="m">Мужской</option><option value="f">Женский</option></select></Pole>
-          <Pole label="Телефон"><Telefon value={form.phone} onChange={(phone) => setForm({ ...form, phone })} /></Pole>
-          <Pole label="Почта"><input value={form.email} maxLength={120} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Pole>
-          <Pole label="Адрес"><input value={form.address} maxLength={300} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Pole>
-          <button className="knopka" data-save type="submit">Зарегистрировать</button>
+          <h2>{t('newPatient')}</h2>
+          <Pole label={t('fullName')}><input value={form.full_name} maxLength={120} onChange={(e) => setForm({ ...form, full_name: e.target.value })} required /></Pole>
+          <Pole label={t('birthDate')}><input type="date" value={form.birth_date} onChange={(e) => setForm({ ...form, birth_date: e.target.value })} required /></Pole>
+          <Pole label={t('sex')}><select value={form.sex} onChange={(e) => setForm({ ...form, sex: e.target.value })}><option value="m">{t('male')}</option><option value="f">{t('female')}</option></select></Pole>
+          <Pole label={t('phone')}><Telefon value={form.phone} onChange={(phone) => setForm({ ...form, phone })} /></Pole>
+          <Pole label={t('mail')}><input value={form.email} maxLength={120} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Pole>
+          <Pole label={t('address')}><input value={form.address} maxLength={300} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Pole>
+          <button className="knopka" data-save type="submit">{t('registerBtn')}</button>
         </form>
       )}
     </div>
