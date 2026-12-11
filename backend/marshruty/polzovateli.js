@@ -74,13 +74,14 @@ function routerPolzovateli() {
           await c.query(`INSERT INTO medical_cards (patient_id) VALUES ($1)`, [p.rows[0].id]);
         }
         if (role.rows[0].code === 'doctor' || role.rows[0].code === 'nurse') {
-          if (!b.department_id) throw sayt(400, 'OTDEL', 'Для врача и медсестры выберите отделение');
-          const spec = await c.query(`SELECT id FROM lookups ORDER BY id LIMIT 1`);
+          const vrach = role.rows[0].code === 'doctor';
+          if (vrach && !b.department_id) throw sayt(400, 'OTDEL', 'Для врача выберите отделение');
+          const spec = await c.query(`SELECT id FROM lookups WHERE kind = 'specialty' ORDER BY id LIMIT 1`);
           if (!spec.rows[0]) throw sayt(400, 'OTDEL', 'В справочнике нет специальности');
           await c.query(
             `INSERT INTO staff (user_id, full_name, position, specialty_id, category, department_id, room_id, staff_kind)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-            [u.rows[0].id, b.full_name, b.position || (role.rows[0].code === 'doctor' ? 'Врач' : 'Медицинская сестра'), b.specialty_id || spec.rows[0].id, b.category || null, b.department_id, b.room_id || null, role.rows[0].code === 'doctor' ? 'doctor' : 'nurse']
+            [u.rows[0].id, b.full_name, b.position || (vrach ? 'Врач' : 'Медицинская сестра'), b.specialty_id || spec.rows[0].id, b.category || null, vrach ? b.department_id : null, b.room_id || null, vrach ? 'doctor' : 'nurse']
           );
         }
         return u.rows[0].id;

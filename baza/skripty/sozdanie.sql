@@ -81,7 +81,7 @@ CREATE TABLE staff (
   position text NOT NULL,
   specialty_id integer NOT NULL REFERENCES lookups (id),
   category text,
-  department_id integer NOT NULL REFERENCES departments (id),
+  department_id integer REFERENCES departments (id),
   room_id integer REFERENCES rooms (id),
   status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
   staff_kind text NOT NULL CHECK (staff_kind IN ('doctor', 'nurse'))

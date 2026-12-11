@@ -28,14 +28,16 @@ export function Polzovateli() {
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
-    api('/api/struktura/otdeleniya').then(setOtdely).catch(() => {});
+    api('/api/publichnoe/otdeleniya')
+      .then((d) => setOtdely(Array.isArray(d) ? d : []))
+      .catch(() => setOtdely([]));
   }, []);
   async function sozdat(e) {
     e.preventDefault();
     const osh = proverka.polzovatel(form);
     if (osh) { setErr(osh); return; }
-    if ((form.role === 'doctor' || form.role === 'nurse') && !form.department_id) {
-      setErr('Для врача и медсестры выберите отделение');
+    if (form.role === 'doctor' && !form.department_id) {
+      setErr('Для врача выберите отделение');
       return;
     }
     try { setErr(''); await api('/api/polzovateli', { method: 'POST', body: form }); setForm(PUSTO); zagruzit(); }
@@ -51,7 +53,7 @@ export function Polzovateli() {
   }
   const rabochie = itogo.rabochie;
   const blok = itogo.zablokirovannye;
-  const nuzhenOtdel = form.role === 'doctor' || form.role === 'nurse';
+  const nuzhenOtdel = form.role === 'doctor';
   const vidno = rows.filter((u) => filtr === 'all' || u.status === filtr);
   return (
     <div>
@@ -94,7 +96,7 @@ export function Polzovateli() {
         <Pole label="ФИО"><input value={form.full_name} maxLength={120} onChange={(e) => setForm({ ...form, full_name: e.target.value })} required /></Pole>
         <Pole label="Телефон"><Telefon value={form.phone} onChange={(phone) => setForm({ ...form, phone })} /></Pole>
         <Pole label="Роль">
-          <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+          <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value, department_id: e.target.value === 'doctor' ? form.department_id : '' })}>
             <option value="registrar">Регистратор</option>
             <option value="admin">Администратор</option>
             <option value="doctor">Врач</option>
